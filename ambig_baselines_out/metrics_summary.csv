@@ -1,0 +1,12 @@
+baseline,accuracy,precision,recall,f1,tp,fp,fn,tn,n
+Always ask,0.5345,0.5345,1.0,0.6966,1070,932,0,0,2002
+Always answer,0.4655,0.0,0.0,0.0,0,0,1070,932,2002
+String-divergence rule (nu),0.498,0.5239,0.6645,0.5859,711,646,359,286,2002
+MiniLM cosine similarity (threshold=0.6),0.498,0.5239,0.6645,0.5859,711,646,359,286,2002
+MiniLM cosine similarity (threshold=0.65),0.498,0.5239,0.6645,0.5859,711,646,359,286,2002
+MiniLM cosine similarity (threshold=0.72),0.498,0.5239,0.6645,0.5859,711,646,359,286,2002
+MiniLM cosine similarity (threshold=0.78),0.498,0.5239,0.6645,0.5859,711,646,359,286,2002
+MiniLM cosine similarity (threshold=0.85),0.498,0.5239,0.6645,0.5859,711,646,359,286,2002
+DeBERTa NLI contradiction (threshold=0.5),0.4655,0.0,0.0,0.0,0,0,1070,932,2002
+DeBERTa NLI contradiction (threshold=0.7),0.4655,0.0,0.0,0.0,0,0,1070,932,2002
+DeBERTa NLI contradiction (threshold=0.85),0.4655,0.0,0.0,0.0,0,0,1070,932,2002

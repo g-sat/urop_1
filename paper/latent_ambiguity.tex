@@ -8,6 +8,7 @@
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{tikz}
+\usepackage{stfloats}
 \usetikzlibrary{arrows.meta,positioning}
 
 \graphicspath{{figures/}}
@@ -16,16 +17,16 @@
 
 \title{Ask Only When the Answer Changes: Decision Ambiguity and Latent Ambiguity in Question Answering}
 
-\author{Sathwik~Garikapati and Aagoshg~Raj~Srivasthav%
-\thanks{S.\ Garikapati and A.\ R.\ Srivasthav are with SRM University AP, Andhra Pradesh, India.
-Manuscript prepared at SRM University AP.
+\author{Sathwik~Garikapati and Aagosh~Raj~Srivastava%
+\thanks{Sathwik Garikapati and Aagosh Raj Srivastava are with the Department of Computer Science and Engineering, SRM University-AP, Neerukonda, Mangalgiri, Guntur, Andhra Pradesh, India.
+Manuscript prepared in the Department of Computer Science and Engineering, SRM University-AP.
 On the AmbigQA development set, candidate readings and answers were proposed by three hosted language models.
 The decision rule then compared those strings.
 The trained IntentSim estimator, the Rao and Daum\'e ranker, and the AmbigQA SpanSeqGen reader were not executed.}%
 }
 
-\markboth{SRM University AP}%
-{Garikapati and Srivasthav: Ask Only When the Answer Changes}
+\markboth{Dept.\ of Computer Science and Engineering, SRM University-AP}%
+{Garikapati and Srivastava: Ask Only When the Answer Changes}
 
 \maketitle
 
@@ -41,6 +42,10 @@ A policy that asks whenever two readings exist scores F1 $0.918$, higher by $0.0
 The answer-divergence policy is the one that keeps the two conflicting answers, which is the contrast a clarifying question has to name.
 Latent labels are $21$ of $2{,}002$ questions ($1.0\%$).
 That rate is a property of this factoid set: among multiple-answer questions, $89.3\%$ are decision and $1.5\%$ are latent.
+On those $21$, storing the committed reading matches the follow-up on all $21$, and a uniform draw matches it with mean $0.500$.
+A question that lists the distinct immediate answers names every one of them on all $1{,}026$ decision questions.
+A question that lists only the readings does so on $4$.
+Follow-up strings the rule does not read are $40.7\%$ of the stored completion words.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -48,25 +53,40 @@ Clarifying questions, ambiguity, question answering, AmbigQA, selective question
 \end{IEEEkeywords}
 
 \section{Introduction}
-\IEEEPARstart{A}{n} assistant that sees two readings of a question still has to choose an action.
-One choice is to ask.
-Another is to answer.
-Existing detectors make that choice from the wording: if the question has more than one syntactic or semantic reading, they ask \cite{aliannejadi-etal-2019-asking,rao-daume-iii-2018-learning,zhang-choi-2025-clarify}.
-The interruption is wasted when both readings produce the same sentence in reply to the question the user asked.
-The opposite failure is a clarifying question that names the topic and not the fork, because the system never compared the answers the two readings would have given.
+\IEEEPARstart{W}{e} started from a sentence in Nahum \emph{et al.} \cite{nahum-etal-2026-answers}.
+They estimate ambiguity from interpretations rather than from sampled answers, and they write down a case their estimator does not settle.
+Two interpretations can both be valid and still share an answer.
+They call the unresolved reading latent ambiguity.
+They note that it does not matter if the only score is the immediate answer, and that the reading can still control a later turn.
+They do not say whether the system should ask, answer, or answer under a stored assumption.
+That missing action is what we built.
 
-The claim of this paper is that ambiguity in question answering matters at the answer.
-If two plausible readings produce the same immediate answer, clarification does not change the reply on this turn.
-We call that latent ambiguity.
-If the immediate answers diverge, the pair of answers is the locus of the confusion, and it is also the contrast a short clarifying question has to state.
-We call that decision ambiguity.
-A single reading, or two readings that change neither the immediate answer nor the follow-up, is none.
+The papers we had already used do not supply it.
+Min \emph{et al.} \cite{min-etal-2020-ambigqa} take questions from Natural Questions \cite{kwiatkowski-etal-2019-natural} and show that more than half of them admit more than one answer.
+Their required output is every plausible answer together with a rewrite that isolates it.
+That output is right when the user wants the set.
+It is the wrong output when every reading produces the same sentence for the question that was asked, because the set of \emph{current} answers then has size one.
+Aliannejadi \emph{et al.} \cite{aliannejadi-etal-2019-asking} collect clarifying questions for conversational search and choose the next question from a pool once the query is treated as faceted.
+Rao and Daum\'e \cite{rao-daume-iii-2018-learning} rank candidate questions by the expected value of perfect information, on the assumption that a question will be asked.
+Zhang and Choi \cite{zhang-choi-2025-clarify} decide the ask-or-answer bit itself: IntentSim asks when the entropy of the intended output is high, and it answers when one intent dominates.
+Aliannejadi \emph{et al.} start once the query is already faceted.
+Rao and Daum\'e start once a question will be asked.
+Zhang and Choi look at whether the current outputs disagree.
+None of the three stores a reading whose current answer matches the others.
 
-The contributions are three.
+We therefore split the decision at the answer, not at the wording.
+If two readings produce different immediate answers, we call the case decision ambiguity and we ask.
+The two answers are the contrast the question has to name.
+If the immediate answers match and a follow-up answer does not, we call the case latent ambiguity, which is Nahum \emph{et al.}'s case \cite{nahum-etal-2026-answers}, and we answer and record the reading.
+If there is one reading, or neither list changes, we call the case none and we answer.
+A policy that asks whenever two readings exist, which is the representational test, interrupts the latent case and the none case that happens to have two readings.
+
+The contributions are four.
 \begin{enumerate}
 \item A three-way label, decision, latent, and none, defined by whether the immediate answers diverge and, only if they do not, whether the follow-up answers diverge.
 \item A policy with one action per label: ask, answer and record the reading, or answer.
 \item An evaluation of that ask-or-answer bit on all $2{,}002$ AmbigQA development questions, against constant policies and against the policy that asks whenever two readings exist.
+\item The same actions on a $277$-item set where latent labels are common, a check that the clarifying question names the divergent answers, and a word count of the follow-up strings the rule does not read.
 \end{enumerate}
 The divergent answer strings are the contrast a clarifying question should name.
 We do not score the wording of that question.
@@ -89,7 +109,7 @@ Asking which country's census was meant would not change the sentence returned n
 Let a question $x$ have readings $r_1,\ldots,r_k$, immediate answers $a_1,\ldots,a_k$, and follow-up answers $b_1,\ldots,b_k$ under one shared follow-up.
 For a string $u$,
 \begin{equation}
-\nu(u) = \mathrm{squash}\big(\mathrm{lower}(u)\ \text{with}\ \texttt{\%}\ \text{rewritten as percent}\big),
+\nu(u) = \mathrm{squash}\bigl(\mathrm{lower}(u)\ \text{with ``\%'' rewritten as ``percent''}\bigr),
 \label{eq:nu}
 \end{equation}
 where $\mathrm{squash}$ maps every non-alphanumeric character to a space and collapses repeated spaces.
@@ -135,6 +155,44 @@ Forgetting it leaves that later turn unconstrained.
 Nahum \emph{et al.} name this shared-answer case and leave the action open \cite{nahum-etal-2026-answers}.
 Equation~\eqref{eq:action} is that action.
 
+\subsection{How the three formulas were obtained}
+Equations~\eqref{eq:nu}--\eqref{eq:action} are definitions we introduce.
+They are not copied from a prior paper.
+Each piece is fixed by a requirement we can state, and by a measurement that rejected the alternative.
+
+The map $\nu$ exists so that two strings which denote the same short answer are not treated as a disagreement.
+Lowercasing removes a capitalization difference.
+Rewriting ``\%'' as ``percent'' removes a typesetting difference: on the 12 specification cases, dropping that rewrite drops agreement with the written labels from 12 to 11.
+Replacing every other non-alphanumeric character by a space, then collapsing spaces, removes punctuation that does not change the answer, such as a comma or an ampersand.
+We stop there.
+Kuhn, Gal, and Farquhar cluster strings by mutual entailment so that paraphrases count as one event \cite{kuhn-etal-2023-semantic}.
+We do not.
+On the same 12 cases, cosine similarity of sentence embeddings \cite{reimers-gurevych-2019-sentence-bert,wang-etal-2020-minilm} at $0.72$ drops agreement from 12 to 9, because the embedding merges answers the specification keeps distinct.
+String identity after $\nu$ is the stricter test, and it is the one that matched those labels.
+On the $2{,}002$ AmbigQA questions the same cosine rule, not retuned, scores F1 $0.848$ against F1 $0.911$ for $\nu$ (Table~\ref{tab:policy}).
+
+The label $\ell$ is the ordered test in \eqref{eq:label} for a reason of priority.
+The user receives the immediate answer on this turn.
+Zhang and Choi ask when the current outputs disagree and answer when they agree \cite{zhang-choi-2025-clarify}.
+Rao and Daum\'e assign value to a question only when its expected answer changes the decision at hand \cite{rao-daume-iii-2018-learning}.
+So the immediate list is tested first.
+If $k=1$ there is no second answer to compare, and the label is none.
+If $k \ge 2$ and the immediate answers are not uniform, the label is decision: asking can change the sentence returned now.
+Only if those answers match do we look at the follow-up.
+Nahum \emph{et al.} describe two valid interpretations that share an answer and leave the system's action unspecified \cite{nahum-etal-2026-answers}.
+That case is the third line of \eqref{eq:label}: immediate answers uniform, follow-up answers not, label latent.
+If both lists are uniform, neither the current reply nor the follow-up reply depends on which reading is stored, and the label is none.
+A list is uniform when every item is equivalent to the first under \eqref{eq:equiv}.
+That is pairwise uniformity for an equivalence relation, so it does not depend on order.
+
+The action $\pi$ attaches one response to each label.
+Decision asks, because the two immediate answers are different and the question has to separate them.
+Latent answers and records $r_i$.
+The answer is already fixed, so asking now does not change it \cite{rao-daume-iii-2018-learning}.
+The record is what a later turn needs: on all $21$ latent questions in the development set, the follow-up answer of another reading is not equivalent to the first.
+None answers and does not store a fork, because no fork changes either answer.
+Unequal list lengths are an error rather than a filled-in string, because a placeholder would create a false match under $\nu$.
+
 Representational ambiguity is $k \ge 2$.
 Decision-relevant ambiguity is the first branch of \eqref{eq:label} in which the immediate list is not uniform.
 The two come apart on latent items and on items whose readings change neither answer.
@@ -152,7 +210,7 @@ The algorithm does not invent a filler answer, because a filler would create a f
 Figure~\ref{fig:pipe} is the path from question to action.
 Figure~\ref{fig:rule} is the test inside the rule.
 
-\begin{figure*}[!t]
+\begin{figure*}[t]
 \centering
 \begin{tikzpicture}[
   font=\small,
@@ -192,7 +250,7 @@ Figure~\ref{fig:rule} is the test inside the rule.
 \end{algorithmic}
 \end{algorithm}
 
-\begin{figure}[!t]
+\begin{figure}[t]
 \centering
 \begin{tikzpicture}[
   font=\small,
@@ -239,9 +297,16 @@ The same questions were not relabeled by a second model, so the rates below are 
 
 \subsection{Data and gold}
 AmbigQA marks a question \texttt{singleAnswer} or \texttt{multipleQAs} \cite{min-etal-2020-ambigqa}.
-The development split used here has $932$ single-answer questions and $1{,}070$ multiple-answer questions.
+The questions are drawn from Natural Questions \cite{kwiatkowski-etal-2019-natural}.
+The development split used here has $932$ single-answer questions and $1{,}070$ multiple-answer questions \cite{min-etal-2020-ambigqa}.
 The gold bit for the policy comparison is multiple-answer versus single-answer.
 A true positive is a multiple-answer question on which the policy asks.
+Precision, recall, and F1 are the standard retrieval definitions \cite{manning-etal-2008-introduction}: precision is true asks divided by all asks, recall is true asks divided by all multiple-answer questions, and
+\begin{equation}
+\mathrm{F1} = \frac{2 \cdot \mathrm{precision} \cdot \mathrm{recall}}{\mathrm{precision} + \mathrm{recall}}.
+\label{eq:f1}
+\end{equation}
+Accuracy is correct ask-or-answer decisions divided by $2{,}002$.
 Latent and none both count as not asking.
 This gold does not reward recording a reading.
 It is the interruption decision only.
@@ -270,7 +335,7 @@ It was not tuned on these $2{,}002$ questions.
 Table~\ref{tab:policy} is that comparison.
 Figure~\ref{fig:policy} is the same table.
 
-\begin{table}[!t]
+\begin{table}[t]
 \caption{Ask-or-answer policies on 2{,}002 AmbigQA development questions. Positive class: \texttt{multipleQAs}. Ask-if-answers-differ is Algorithm~\ref{alg:rule}.}
 \label{tab:policy}
 \centering
@@ -288,7 +353,7 @@ Always answer & 0.466 & 0.000 & 0.000 & 0.000 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[!t]
+\begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{ambigqa_policy_comparison.png}
 \caption{Accuracy and F1 from Table~\ref{tab:policy}. The first bar is the answer-divergence policy.}
@@ -298,8 +363,19 @@ Always answer & 0.466 & 0.000 & 0.000 & 0.000 \\
 Asking only when the immediate answers differ raises F1 from $0.697$ to $0.911$ against always asking.
 Precision is $0.931$ ($955$ true asks and $71$ false asks).
 The $k \ge 2$ policy scores F1 $0.918$, which is $0.007$ higher, at precision $0.928$.
-MiniLM clustering scores F1 $0.848$ and disagrees with the string rule on $125$ questions.
+MiniLM clustering at the untuned threshold $0.72$ scores F1 $0.848$ and disagrees with the string rule on $125$ questions.
 It merges some answers the string rule keeps apart, so it asks less often and misses more multiple-answer questions.
+
+The threshold was then chosen off this development set.
+From the training questions we drew $1{,}500$ alias pairs, two surface-different strings that AmbigQA lists as the same answer, and $1{,}500$ pairs of answers from different rewrites of one question that $\nu$ already calls different.
+Seed $0$.
+Cosine same-answer F1 on that pair set falls as the threshold rises: $0.697$ at $0.50$, $0.600$ at $0.72$, and $0.078$ at $0.95$.
+The best value inside the grid is $0.50$, and it is the bottom of the grid, so it is not evidence of an optimum below $0.50$.
+Applied once to the $2{,}002$ development answers, both cosine-only equivalence and the hybrid ``$\nu$ or cosine'' rule ask with F1 $0.731$ (precision $0.936$, recall $0.600$).
+They are the same rule at this threshold, because a cosine of $0.50$ already covers the pairs $\nu$ accepts.
+The label counts move from $1{,}026$ decision, $21$ latent, and $955$ none under $\nu$ to $686$ decision, $309$ latent, and $1{,}007$ none.
+The extra latent labels are different short answers that the embedding called the same.
+That is why the string rule stays the reported policy.
 The two policies disagree on $22$ of $2{,}002$ questions.
 The answer-divergence policy is the one that retains the conflicting $a_i$ after the decision to ask.
 The $k \ge 2$ policy knows only that a second reading exists.
@@ -309,12 +385,15 @@ Counts behind the first row are $955$ true asks, $71$ false asks, $115$ misses, 
 Two further policies were run on the same ask bit, without the reading lists.
 On each question a hosted model answered ``yes'' or ``no'' to whether a clarifying question is needed before answering, and it also wrote five short answers.
 The five-answer policy asks when at least two of those answers differ under \eqref{eq:equiv}.
+Sampling several answers and treating agreement as evidence is the idea behind self-consistency \cite{wang-etal-2023-self-consistency}.
+We do not marginalize reasoning paths.
+We only test whether the five strings fall into two or more classes under $\nu$.
 The threshold is two clusters, fixed before scoring, not tuned on this slice.
 Both outputs exist for $1{,}000$ of the $2{,}002$ development questions: 25 batches, with batch 16 absent.
 Table~\ref{tab:prompt} scores Algorithm~\ref{alg:rule} on those same $1{,}000$ questions, so the rows are comparable.
 They are not a substitute for Table~\ref{tab:policy}.
 
-\begin{table}[!t]
+\begin{table}[t]
 \caption{Ask-or-answer policies on the 1{,}000 development questions that have a direct judgment and five raw answers. Positive class: \texttt{multipleQAs}.}
 \label{tab:prompt}
 \centering
@@ -341,7 +420,7 @@ All $18$ are decision, so they move from miss to true ask.
 Precision stays $0.931$ because no new false ask was added.
 F1 rises from $0.902$ to $0.911$.
 
-\begin{table}[!t]
+\begin{table}[t]
 \caption{Ask-if-answers-differ before and after the second pass on 116 single-reading misses. The other 1{,}886 questions are unchanged.}
 \label{tab:second}
 \centering
@@ -355,7 +434,7 @@ After second pass & 0.907 & 0.931 & 0.893 & 0.911 \\
 \end{tabular}
 \end{table}
 
-\begin{table}[!t]
+\begin{table}[t]
 \caption{Second pass by group. Each group had 29 questions.}
 \label{tab:groups}
 \centering
@@ -378,14 +457,14 @@ Figure~\ref{fig:totals} is that split.
 Figure~\ref{fig:batches} is the first-pass mix inside each batch of $40$, except the last batch, which has two questions.
 The $18$ recoveries are in Table~\ref{tab:groups} and in the totals, not redrawn on that chart.
 
-\begin{figure}[!t]
+\begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{ambigqa_label_totals.png}
 \caption{Labels from \eqref{eq:label} on 2{,}002 questions after the second pass: 1{,}026 decision, 955 none, 21 latent.}
 \label{fig:totals}
 \end{figure}
 
-\begin{figure*}[!t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{ambigqa_labels_by_batch.png}
 \caption{First-pass label mix by batch. Batch 50 contains the last two development questions. The 18 second-pass recoveries are in Table~\ref{tab:groups}.}
@@ -410,7 +489,7 @@ Figure~\ref{fig:cm} and Table~\ref{tab:cm} cross AmbigQA's annotation with \eqre
 Of $932$ single-answer questions, $856$ ($91.8\%$) are none, $71$ ($7.6\%$) are decision, and $5$ ($0.5\%$) are latent.
 Of $1{,}070$ multiple-answer questions, $955$ ($89.3\%$) are decision, $16$ ($1.5\%$) are latent, and $99$ ($9.3\%$) are none.
 
-\begin{table}[!t]
+\begin{table}[t]
 \caption{Counts behind Figure~\ref{fig:cm}, after the second pass. Rows are the AmbigQA annotation. Columns are \eqref{eq:label}.}
 \label{tab:cm}
 \centering
@@ -424,7 +503,7 @@ Multiple QAs (1{,}070) & 955 & 16 & 99 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[!t]
+\begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{ambigqa_confusion.png}
 \caption{AmbigQA annotation against \eqref{eq:label}. Percents are shares of the row.}
@@ -457,25 +536,29 @@ The UK census question above is one of the sixteen: both readings answer ``every
 ``Who is the original artist of The Sound of Silence?'' is another.
 Both readings answer ``Simon \& Garfunkel,'' and the follow-up about the release and the Hot 100 splits the 1964 album recording from the 1965 single.
 
-\begin{figure}[!t]
+\begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{ambigqa_latent_by_batch.png}
 \caption{The 16 batches that contain at least one latent label. The tallest bar is three questions.}
 \label{fig:latentcounts}
 \end{figure}
 
-The low count is a finding about this factoid set.
+The $1.0\%$ rate is a finding about this factoid set, not a reason to drop the label.
 Distinct readings in AmbigQA usually name a different entity, time, or place, so the immediate answer changes.
 Among multiple-answer questions the split is $89.3\%$ decision and $1.5\%$ latent.
-A domain in which many readings are paraphrases of one answer would produce more latent items.
-That domain was not measured here.
-Keeping the label costs $0.007$ F1 against $k \ge 2$ on AmbigQA and preserves the action that does not interrupt a shared answer.
-
-On all $21$ latent questions the follow-up answers are not equivalent.
-A second turn that uses the recorded reading returns that reading's follow-up answer.
-A second turn that uses another reading disagrees on all $21$.
-That is the measured gain from recording.
-It covers $1.0\%$ of the development set.
+The practical gain on this set is therefore not the F1 gap.
+Asking on every $k \ge 2$ scores F1 $0.918$, which is $0.007$ higher, and it does not keep the two answers that diverged.
+On a decision item those two strings are what a clarifying question has to name.
+On a latent item the immediate answer is already shared, so asking spends a turn that does not change the reply.
+Recording is what the next turn uses.
+If the stored reading is kept, the follow-up answer matches that reading on $21$ of $21$.
+A reading drawn uniformly, including the committed reading, matches that follow-up with mean $0.500$.
+Nineteen of the $21$ have two readings and the other follow-up differs.
+Two have three readings.
+On one of those two, a second follow-up matches the first under \eqref{eq:equiv}, so the mean is $0.500$ rather than the mean of $1/k$, which is $0.484$.
+The regime in which that distinction carries more of the data is a later turn, or a set in which many readings share one immediate answer.
+Section~\ref{sec:broad} scores that later turn on these $21$ questions and on $277$ authored items.
+The label is kept because it is the action that later turn needs, and because dropping it on AmbigQA buys only $0.007$ F1 while throwing away the conflicting answers.
 
 \subsection{Specification check}
 Twelve author-written cases check that the code implements \eqref{eq:label}.
@@ -489,7 +572,7 @@ On all 5 latent cases, answering from the other reading gets the follow-up wrong
 This table is a conformance test.
 It is not the AmbigQA result in Table~\ref{tab:policy}.
 
-\begin{table}[!t]
+\begin{table}[t]
 \caption{Correct labels out of 12 specification cases. Predictors see the lists or are constants. They do not see the written label.}
 \label{tab:spec}
 \centering
@@ -507,42 +590,207 @@ Always none & 3 \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[!t]
+\begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{baseline_comparison.png}
 \caption{The 12-case check in Table~\ref{tab:spec}. The green bar is Algorithm~\ref{alg:rule}.}
 \label{fig:spec}
 \end{figure}
 
+\section{Where the Label Changes the Outcome}
+\label{sec:broad}
+
+The ask bit on AmbigQA does not use the stored reading.
+This section scores three further objects.
+The first is the follow-up under the reading that produced the immediate answer.
+The second is whether the clarifying question names the answers that diverged.
+The third is how many stored words that follow-up costs when the rule never reads it.
+The $2{,}002$ lists are the same lists as Table~\ref{tab:policy}.
+The other set has $277$ authored items: $128$ latent, $109$ decision, and $40$ none.
+Each item has at least two readings.
+The rule does not see the written label.
+It matches that label on all $277$.
+The follow-up strings on the latent items were written to differ, so a match rate of one half on that subset is the pair construction.
+The AmbigQA rate in the previous section is not.
+
+\subsection{The next turn}
+Four policies see the same lists.
+Ask if $k \ge 2$ spends one clarification turn whenever a second reading exists, then uses the reading the user picks.
+The rule of \eqref{eq:action} asks only on a decision label, stores the reading on a latent label, and answers on none.
+Store never asks, and the follow-up is the follow-up of the reading that was answered under.
+Forget never asks, and the follow-up is the follow-up of a reading drawn uniformly, including the committed reading.
+Turn-2 match is the chance that follow-up equals the committed one.
+The current answer is fixed when that sentence is the only one the readings allow, or the user was asked before it was returned.
+
+\begin{table}[t]
+\caption{Latent items only. Turns are clarification turns. Turn-2 match uses the committed reading. Store and the rule are the same action on a latent item.}
+\label{tab:turns}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{AmbigQA ($n=21$)} & \multicolumn{2}{c}{Authored ($n=128$)} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+Policy & Turns & Turn 2 & Turns & Turn 2 \\
+\midrule
+Ask if $k \ge 2$ & 1 & 1.000 & 1 & 1.000 \\
+This rule, and store & 0 & 1.000 & 0 & 1.000 \\
+Forget & 0 & 0.500 & 0 & 0.500 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the $21$ AmbigQA latent questions the rule returns the shared answer and keeps the follow-up that belongs to it.
+Asking because a second reading exists spends a turn that does not change that answer, and then reaches the same follow-up.
+Forgetting the reading keeps the answer and matches the follow-up on half of a uniform draw.
+Figure~\ref{fig:turns} is that comparison.
+The authored column is the same pattern on $128$ items.
+Its one-half figure for forgetting is the construction, as above.
+What is not constructed is the turn: the $k \ge 2$ policy spends $128$ clarification turns on items whose immediate answer is already shared.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{broad_turn_policies.png}
+\caption{Latent items. The left panel is turn-2 match. The right panel is clarification turns. Blue is the $21$ AmbigQA questions. Orange is the $128$ authored latent items.}
+\label{fig:turns}
+\end{figure}
+
+On the full authored set the mix is the point.
+The rule asks on the $109$ decision items and not on the other $168$, so the mean clarification count is $109/277 = 0.394$.
+Ask if $k \ge 2$ asks on all $277$.
+Store asks on none.
+Its turn-2 match is $1$, and the current answer is fixed on $168$ of $277$, which are the latent and none items.
+On a decision item the stored reading still emits one of the conflicting answers.
+Forget matches the committed follow-up with mean $0.580$ and fixes the current answer on the same $168$ items.
+The rule fixes the current answer on all $277$, because a decision item is asked before an answer is returned.
+
+\subsection{What the question is allowed to name}
+On each decision item three questions are built from the stored strings.
+One lists the distinct immediate answers.
+One lists the readings and does not add the answers.
+One asks which one was meant and lists nothing.
+A string is named when its normalized form is a whole span of the question.
+The answer list names every distinct immediate answer on $1{,}026$ of $1{,}026$ AmbigQA decision items, because the question is that list.
+The reading list does so on $4$.
+The empty question does so on $0$.
+The four are cases in which the answer sits inside the reading, such as ``2024'' inside ``2024 World Series.''
+On the $109$ authored decision items the same three rates are $1$, $0.083$, and $0$.
+The gap is what $k \ge 2$ does not supply.
+Knowing that a second reading exists, or knowing the reading text, does not name the two answers the question has to separate.
+
+\subsection{Words the follow-up costs}
+No usage object was stored for the hosted calls.
+Table~\ref{tab:words} counts whitespace-separated words in the stored fields and adds a fixed instruction.
+The direct row uses the first immediate answer as the length of a short completion.
+It is not a separate sample.
+The full row counts readings, immediate answers, the follow-up, and the follow-up answers.
+The two-stage row counts the follow-up fields only when the immediate answers already match, which is the only time \eqref{eq:label} reads them.
+That second call runs on $22$ of the $2{,}002$ questions.
+The follow-up fields that are withheld are $24{,}903$ words, $40.7\%$ of the full completion count.
+
+\begin{table}[t]
+\caption{Mean whitespace words per question on $2{,}002$ stored lists. The five-answer row is the $1{,}000$ questions that have five raw answers, and the other means in that row are restricted to the same $1{,}000$.}
+\label{tab:words}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Generation & Prompt & Completion & Calls \\
+\midrule
+Direct answer & 16.05 & 2.87 & 1.00 \\
+Full reading list & 28.05 & 30.57 & 1.00 \\
+Two-stage list & 20.56 & 18.13 & 1.01 \\
+\midrule
+Five raw answers & 19.02 & 16.25 & 1.00 \\
+Full list, same $1{,}000$ & 28.02 & 30.05 & 1.00 \\
+Two-stage, same $1{,}000$ & 20.53 & 17.78 & 1.01 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Five raw answers cost about as many completion words as the two-stage list, and Table~\ref{tab:prompt} is why the reading list is the one kept: on that slice the five-answer policy has precision $0.555$.
+The two-stage cut does not change the label.
+It omits strings the label does not read.
+
+\subsection{The rejected reading in the next input}
+The first answer on a latent item is shared, so a reading can be kept without changing that sentence.
+The next message names the other reading.
+That sentence is applied to the reading record and is then removed, so the model does not see it.
+Four inputs are built for the case where the first answer used reading 0 and the removed sentence named reading 1.
+Store-forever leaves reading 0 in the input and does not receive reading 1.
+The forget prompt adds the instruction to ignore reading 0 and still leaves that string in the input, with reading 1 absent.
+Delete replaces the record with reading 1.
+Ask-then-rebuild spends one turn and then builds that same cleaned input.
+The follow-up answers are not copied into any input.
+An item is kept only when each reading can be named on its own, and neither the question nor the shared answer already contains a reading.
+That leaves all $21$ AmbigQA latent questions and $114$ of the $128$ authored latent items.
+Table~\ref{tab:revise} is the same on both sets.
+
+\begin{table}[t]
+\caption{What the next input contains after the sentence that names the other reading is removed. Turns are clarification turns. The model was not called.}
+\label{tab:revise}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Input & Rejected reading still present & Chosen reading present & Turns \\
+\midrule
+Store forever & 1 & 0 & 0 \\
+Forget prompt & 1 & 0 & 0 \\
+Delete & 0 & 1 & 0 \\
+Ask, then rebuild & 0 & 1 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:revise} is a property of how the inputs are assembled.
+It does not say what a model would write.
+The replies are the missing measurement: whether the answer still gives the follow-up of the rejected reading, and whether it gives the follow-up of the reading the user just named.
+
 \section{Related Work and Conclusion}
 \label{sec:related}
 
-Min \emph{et al.} score a system by whether it returns every plausible answer and a rewrite that isolates it \cite{min-etal-2020-ambigqa}.
-That objective pushes the system to emit every answer on the current turn.
-Latent ambiguity is the case where the current answer set has size one and the follow-up set has size two.
-Equation~\eqref{eq:action} returns the shared answer and stores the reading.
+What we took from each paper, and what we left, is as follows.
 
-Aliannejadi \emph{et al.} collect clarifying questions for conversational search and select the next question from a pool \cite{aliannejadi-etal-2019-asking}.
-Rao and Daum\'e rank candidate questions by the expected value of perfect information on StackExchange threads, assuming a question will be asked \cite{rao-daume-iii-2018-learning}.
-Both lines of work start after the decision to ask.
-This paper's measured output is that decision.
-Their rankers were not applied to these $2{,}002$ questions.
-The stopping consequence of their value definition, applied to the immediate answers we do have, is the first row of Table~\ref{tab:policy}.
+From Min \emph{et al.} \cite{min-etal-2020-ambigqa} we took the development questions and the annotation that marks a question \texttt{singleAnswer} or \texttt{multipleQAs}.
+Those questions originate in Natural Questions \cite{kwiatkowski-etal-2019-natural}.
+We also took their observation that a large share of open-domain questions have more than one answer.
+We did not take their reader.
+SpanSeqGen returns answers from retrieved Wikipedia passages, and we did not run it.
+Their score is coverage of the answer set.
+Ours is the action on this turn.
+The two scores come apart on latent items: the current answer set has size one, and the follow-up set has size two.
+Equation~\eqref{eq:action} returns the shared answer and stores the reading instead of emitting both follow-up answers now.
 
-Zhang and Choi ask when uncertainty over the user's intent is high and answer when one intent dominates \cite{zhang-choi-2025-clarify}.
-On a latent item the immediate answers agree, so an entropy computed only on the current output is low.
-Their policy answers and does not record the reading.
+From Aliannejadi \emph{et al.} \cite{aliannejadi-etal-2019-asking} we took the task of asking a clarifying question in conversation.
+Their model selects that question from a pool after the query is already treated as having several facets.
+We did not take the pool or the selector.
+Our measured output stops at the decision to ask.
+The question text itself was not scored.
+
+From Rao and Daum\'e \cite{rao-daume-iii-2018-learning} we took one consequence of expected value of perfect information.
+A question has value when the answer it is expected to receive changes the decision.
+If every immediate answer is the same, that value is zero on this turn, and we do not ask.
+We did not take their neural ranker, their loss, or their StackExchange training posts.
+The ranker assumes a question will be asked and orders candidates.
+We never ran that network.
+The first row of Table~\ref{tab:policy} is only the stopping bit, applied to the immediate answers we already had.
+
+From Zhang and Choi \cite{zhang-choi-2025-clarify} we took the ask-or-answer decision, and the claim that one should ask when the current outputs disagree and answer when one intent dominates.
+IntentSim estimates that disagreement as entropy over intents.
+We did not run IntentSim.
+It needs repeated samples and an entailment model, which we did not have.
+On a latent item the immediate answers agree, so an entropy computed only there is low, and their policy answers without recording the reading.
 Ours answers and records it.
-Kuhn, Gal, and Farquhar cluster generations by entailment so that paraphrases do not inflate entropy \cite{kuhn-etal-2023-semantic}.
-We implement only the percent normalization in \eqref{eq:nu}.
-On the 12 specification cases, replacing \eqref{eq:equiv} with cosine similarity at $0.72$ dropped agreement with the written labels from 12 to 9.
-That ablation was not repeated on AmbigQA.
+That is the difference between their action and \eqref{eq:action}.
 
-The result to repeat is Table~\ref{tab:policy}.
-Asking when the immediate answers differ reaches precision $0.931$ and F1 $0.911$ on $2{,}002$ AmbigQA questions, against F1 $0.697$ for always asking.
-A second look recovered 18 of the 116 single-reading misses.
-Asking whenever two readings exist is $0.007$ F1 higher and does not name the answers that diverged.
-The taxonomy still separates the $21$ latent questions, where the reply is already fixed and the reading is what has to be kept.
+From Kuhn, Gal, and Farquhar \cite{kuhn-etal-2023-semantic} we took the warning that a character-level difference can split one answer into two events.
+Their remedy is to cluster strings by mutual entailment.
+The development-set comparison, including the threshold chosen on training aliases, is in Section~\ref{sec:eval}.
+It is why \eqref{eq:nu} keeps only the percent rewrite and the punctuation squash.
+The five-answer baseline in Table~\ref{tab:prompt} uses the sampling idea from self-consistency \cite{wang-etal-2023-self-consistency}, which draws several answers and keeps the consistent one.
+We did not use their marginalization.
+We asked when two or more of the five strings survived $\nu$ as different answers.
+
+The result to repeat is Table~\ref{tab:policy}: precision $0.931$ and F1 $0.911$ for asking when the immediate answers differ, against F1 $0.697$ for always asking and F1 $0.731$ for the cosine rule whose threshold was chosen on the training aliases.
+The $0.007$ gap, the $21$ latent questions, and the second-turn numbers are in Section~\ref{sec:diag}.
 
 \section{Limitations}
 \label{sec:limits}
@@ -555,12 +803,25 @@ The clarifying question's wording was not scored.
 IntentSim's sampling procedure, the Rao and Daum\'e network, and SpanSeqGen were not run.
 The direct yes/no prompt and the five-answer cluster in Table~\ref{tab:prompt} cover $1{,}000$ questions, not the full development set.
 No token bill was recorded for the hosted models.
+Section~\ref{sec:broad} counts whitespace-separated words in the strings that were stored.
+The $277$ items were written to the three labels, so their latent share is the share that was written.
+Table~\ref{tab:revise} checks the next input only.
+The model replies for that table were not collected.
 An earlier string screen on $56$ synthetic prompts is a different experiment and is not Table~\ref{tab:policy}.
 
-\begin{thebibliography}{7}
+\begin{thebibliography}{11}
+
+\bibitem{nahum-etal-2026-answers}
+O.~Nahum, N.~Nayman, J.~Fhima, A.~Zolfi, J.~Levy, S.~Mazor, and P.~Favaro, ``From answers to interpretations: Rethinking ambiguity-induced aleatoric uncertainty estimation in {LLM}s,'' in \emph{Findings Assoc.\ Comput.\ Linguistics: EMNLP}, 2026.
 
 \bibitem{min-etal-2020-ambigqa}
 S.~Min, J.~Michael, H.~Hajishirzi, and L.~Zettlemoyer, ``{A}mbig{QA}: Answering ambiguous open-domain questions,'' in \emph{Proc.\ Empirical Methods Natural Lang.\ Process.}, 2020, pp.~5783--5797.
+
+\bibitem{kwiatkowski-etal-2019-natural}
+T.~Kwiatkowski \emph{et al.}, ``Natural questions: A benchmark for question answering research,'' \emph{Trans.\ Assoc.\ Comput.\ Linguistics}, vol.~7, pp.~453--466, 2019.
+
+\bibitem{aliannejadi-etal-2019-asking}
+M.~Aliannejadi, H.~Zamani, F.~Crestani, and W.~B.~Croft, ``Asking clarifying questions in open-domain information-seeking conversations,'' in \emph{Proc.\ 42nd Int.\ ACM SIGIR Conf.\ Research and Development in Information Retrieval}, 2019, pp.~475--484.
 
 \bibitem{rao-daume-iii-2018-learning}
 S.~Rao and H.~Daum\'e~III, ``Learning to ask good questions: Ranking clarification questions using neural expected value of perfect information,'' in \emph{Proc.\ 56th Annu.\ Meeting Assoc.\ Comput.\ Linguistics}, 2018, pp.~2737--2746.
@@ -571,11 +832,17 @@ M.~J.~Zhang and E.~Choi, ``Clarify when necessary: Resolving ambiguity through i
 \bibitem{kuhn-etal-2023-semantic}
 L.~Kuhn, Y.~Gal, and S.~Farquhar, ``Semantic uncertainty: Linguistic invariances for uncertainty estimation in natural language generation,'' in \emph{Proc.\ Int.\ Conf.\ Learn.\ Representations}, 2023.
 
-\bibitem{nahum-etal-2026-answers}
-O.~Nahum, N.~Nayman, J.~Fhima, A.~Zolfi, J.~Levy, S.~Mazor, and P.~Favaro, ``From answers to interpretations: Rethinking ambiguity-induced aleatoric uncertainty estimation in {LLM}s,'' in \emph{Findings Assoc.\ Comput.\ Linguistics: EMNLP}, 2026.
+\bibitem{reimers-gurevych-2019-sentence-bert}
+N.~Reimers and I.~Gurevych, ``Sentence-BERT: Sentence embeddings using Siamese BERT-networks,'' in \emph{Proc.\ Empirical Methods Natural Lang.\ Process.}, 2019, pp.~3982--3992.
 
-\bibitem{aliannejadi-etal-2019-asking}
-M.~Aliannejadi, H.~Zamani, F.~Crestani, and W.~B.~Croft, ``Asking clarifying questions in open-domain information-seeking conversations,'' in \emph{Proc.\ 42nd Int.\ ACM SIGIR Conf.\ Research and Development in Information Retrieval}, 2019, pp.~475--484.
+\bibitem{wang-etal-2020-minilm}
+W.~Wang, F.~Wei, L.~Dong, H.~Bao, N.~Yang, and M.~Zhou, ``MiniLM: Deep self-attention distillation for task-agnostic compression of pre-trained transformers,'' in \emph{Advances in Neural Information Processing Systems}, 2020.
+
+\bibitem{manning-etal-2008-introduction}
+C.~D.~Manning, P.~Raghavan, and H.~Sch\"utze, \emph{Introduction to Information Retrieval}. Cambridge, U.K.: Cambridge Univ.\ Press, 2008.
+
+\bibitem{wang-etal-2023-self-consistency}
+X.~Wang \emph{et al.}, ``Self-consistency improves chain of thought reasoning in language models,'' in \emph{Proc.\ Int.\ Conf.\ Learn.\ Representations}, 2023.
 
 \end{thebibliography}
 

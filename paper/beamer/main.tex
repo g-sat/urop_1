@@ -1,0 +1,278 @@
+% Overleaf: main file is main.tex. Compile with pdfLaTeX.
+% figures/ holds the four PNGs. Rebuild them with make_slide_figures.py.
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\definecolor{ink}{HTML}{1C1917}
+\definecolor{muted}{HTML}{5C564F}
+\definecolor{line}{HTML}{1F6F78}
+\definecolor{decision}{HTML}{C05621}
+\definecolor{latent}{HTML}{1F6F78}
+\definecolor{neutral}{HTML}{5C6B73}
+\definecolor{paper}{HTML}{F6F3EE}
+\definecolor{decisionbg}{HTML}{F8EBE3}
+\definecolor{latentbg}{HTML}{E3F1F2}
+\definecolor{neutralbg}{HTML}{EEECEA}
+
+\setbeamercolor{background canvas}{bg=paper}
+\setbeamercolor{normal text}{fg=ink,bg=paper}
+\setbeamercolor{structure}{fg=line}
+\setbeamercolor{frametitle}{fg=ink,bg=paper}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamersize{text margin left=0.85em,text margin right=0.7em}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}{\color{line}\scriptsize$\blacksquare$}
+\setbeamertemplate{itemize/enumerate body begin}{\small}
+\setbeamertemplate{frametitle}{%
+  \vspace{0.2em}%
+  \hspace{0.85em}{\color{line}\rule{1.15em}{2.6pt}}\hspace{0.4em}\insertframetitle\par
+  \vspace{-0.15em}%
+}
+\setbeamertemplate{footline}{%
+  \hspace{0.85em}{\color{muted}\scriptsize Ask only when the answer changes}%
+  \hfill{\color{muted}\scriptsize\insertframenumber\,/\,\inserttotalframenumber}%
+  \hspace{0.85em}\vspace{0.35em}%
+}
+
+\graphicspath{{figures/}}
+
+\tikzset{
+  card/.style={
+    draw=#1, line width=1.1pt, fill=#1!8, rounded corners=3pt,
+    align=center, inner sep=7pt, font=\small, text=ink
+  },
+  pipe/.style={
+    draw=line, line width=0.9pt, fill=white, rounded corners=2pt,
+    align=center, inner sep=5pt, text width=2.55cm, minimum height=1.15cm, font=\small
+  },
+  flow/.style={-{Stealth[length=2.4mm]}, line width=0.9pt, draw=line}
+}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \vspace{1.5em}
+  {\color{line}\rule{2.2em}{3pt}}\\[0.65em]
+  {\LARGE\bfseries Ask Only When the Answer Changes}\\[0.4em]
+  {\Large\color{muted} Decision ambiguity and latent ambiguity}\\[1.3em]
+  {\color{decision}\rule{1.4em}{2.2pt}}\hspace{0.35em}{\color{latent}\rule{1.4em}{2.2pt}}\\[0.9em]
+  {\large Sathwik Garikapati \quad Aagosh Raj Srivastava}\\[0.2em]
+  {\color{muted} Department of Computer Science and Engineering, SRM University-AP}
+\end{frame}
+
+\begin{frame}{One test}
+  Asking on every extra reading interrupts the user when the sentence would not change.
+
+  \vspace{0.7em}
+  \centering
+  \begin{tikzpicture}
+    \node[card=decision, text width=3.5cm] (a) {%
+      {\color{decision}\bfseries Decision}\\[0.35em]
+      Immediate answers differ\\[0.45em]
+      {\large\bfseries Ask}%
+    };
+    \node[card=latent, text width=3.7cm, right=5mm of a] (b) {%
+      {\color{latent}\bfseries Latent}\\[0.35em]
+      They match, and a follow-up does not\\[0.45em]
+      {\large\bfseries Answer and store}%
+    };
+    \node[card=neutral, text width=3.3cm, right=5mm of b] (c) {%
+      {\color{neutral}\bfseries None}\\[0.35em]
+      Neither list changes\\[0.45em]
+      {\large\bfseries Answer}%
+    };
+  \end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Two cases}
+  \centering
+  \begin{tikzpicture}
+    \node[card=decision, text width=5.5cm, align=left] (d) {%
+      {\color{decision}\bfseries Decision. Ask.}\\[0.4em]
+      Meet me at the bank at 5.\\[0.3em]
+      River bank $\rightarrow$ the riverside path.\\
+      Financial bank $\rightarrow$ the lobby.%
+    };
+    \node[card=latent, text width=5.7cm, align=left, right=6mm of d] (l) {%
+      {\color{latent}\bfseries Latent. Answer, and store the reading.}\\[0.4em]
+      How often is a UK census taken?\\[0.3em]
+      England and Wales $\rightarrow$ every 10 years.\\
+      Scotland $\rightarrow$ every 10 years.\\
+      The last census was in 2021, or in 2022.%
+    };
+  \end{tikzpicture}
+
+  \vspace{0.7em}
+  \raggedright
+  Asking which census was meant does not change \textquotedblleft every 10 years.\textquotedblright\ The stored reading is for the next question.
+\end{frame}
+
+\begin{frame}{What is proposed, and what is decided}
+  \centering
+  \begin{tikzpicture}
+    \node[pipe] (q) {Question};
+    \node[pipe, right=4.5mm of q] (m) {Hosted model\\writes the lists};
+    \node[pipe, right=4.5mm of m] (r) {String rule\\$\nu$};
+    \node[pipe, right=4.5mm of r] (a) {Ask, record,\\or answer};
+    \draw[flow] (q) -- (m);
+    \draw[flow] (m) -- (r);
+    \draw[flow] (r) -- (a);
+  \end{tikzpicture}
+
+  \vspace{0.7em}
+  \raggedright
+  Three hosted models are rotated across the 51 batches. One batch is a block of questions, and that whole block goes to one model. One proposal per question. The paper does not name the three products.
+
+  \vspace{0.35em}
+  One question in a batch runs left to right: question $\rightarrow$ $k$ readings plus the immediate answers and the follow-up answers $\rightarrow$ the string rule, which is deterministic. The AmbigQA tag is not an input.
+\end{frame}
+
+\begin{frame}{Same string}
+  \[
+    \nu(u)=\mathrm{squash}(\mathrm{lower}(u))
+  \]
+  $\mathrm{squash}$ rewrites a percent sign as the word percent, turns every other non-alphanumeric character into a space, and collapses repeated spaces.
+
+  \vspace{0.15em}
+  \[
+    u \equiv v \iff \nu(u)=\nu(v)
+  \]
+  {\color{muted} 15\% and 15 percent match. A paraphrase does not. Cosine at 0.72 is not this test: on these questions it scores F1 0.848.}
+\end{frame}
+
+\begin{frame}[fragile]{Label and action}
+  A list is uniform when every item is equivalent to the first. The follow-up is read only after the immediate answers match.
+
+  \vspace{0.45em}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      {\color{line}\textbf{Label} $\ell$}\\[0.3em]
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        $\ell$ & When \\
+        \midrule
+        \textcolor{neutral}{none} & $k=1$, or both lists match \\
+        \textcolor{decision}{decision} & $k\ge 2$ and the $a_i$ differ \\
+        \textcolor{latent}{latent} & the $a_i$ match and the $b_i$ do not \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      {\color{line}\textbf{Action} $\pi(\ell)$}\\[0.3em]
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        $\ell$ & $\pi(\ell)$ \\
+        \midrule
+        \textcolor{decision}{decision} & ask \\
+        \textcolor{latent}{latent} & answer, record $r_i$ \\
+        \textcolor{neutral}{none} & answer \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.55em}
+  \normalsize
+  \[
+    \mathrm{F1}=\frac{2\cdot\mathrm{precision}\cdot\mathrm{recall}}{\mathrm{precision}+\mathrm{recall}}
+  \]
+  \vspace{-0.4em}
+  {\small\color{muted} Gold is AmbigQA \texttt{multipleQAs}. A hit is a multiple-answer question on which the policy asks. Latent counts as not asking.}
+\end{frame}
+
+\begin{frame}{Policies on 2{,}002 questions}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.60\textwidth}
+      \includegraphics[width=\textwidth]{ambigqa_policy_comparison.png}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{itemize}
+        \item Ask if answers differ: precision 0.931, F1 0.911.
+        \item Always ask: F1 0.697.
+        \item Ask if $k\ge 2$: F1 0.918, higher by 0.007, precision 0.928.
+        \item The question names both answers on 1{,}026 of 1{,}026 decision items. Readings alone do so on 4.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Where the 2{,}002 questions land}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\textwidth]{ambigqa_label_totals.png}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \begin{itemize}
+        \item \textcolor{decision}{\textbf{1{,}026}} decision.
+        \item \textcolor{neutral}{\textbf{955}} none.
+        \item \textcolor{latent}{\textbf{21}} latent, 1.0\% of this set.
+        \item Among multiple-answer questions, 89.3\% are decision and 1.5\% are latent.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{AmbigQA's tag against the label}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\textwidth]{ambigqa_confusion.png}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \begin{itemize}
+        \item 955 of 1{,}070 multiple-answer questions are decision. 16 are latent.
+        \item 856 of 932 single-answer questions are none.
+        \item A second pass found a real second answer on 18 of 116 misses. F1 moved from 0.902 to 0.911.
+        \item 98 multiple-answer questions still labeled none never received a second reading.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Second turn, latent items only}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.60\textwidth}
+      \includegraphics[width=\textwidth]{broad_turn_policies.png}
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \begin{itemize}
+        \item Left, Turn-2 match: the follow-up equals the stored reading.
+        \item Right, Clarification turns.
+        \item Teal bars: AmbigQA, $n=21$. Terracotta bars: authored, $n=128$.
+        \item Ask if $k\ge 2$ matches and spends one turn. This rule and store match and spend zero.
+        \item Forget is 0.5. On the teal bars that half is measured. On the terracotta bars the items were written that way.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Not claimed}
+  \begin{itemize}
+    \item The 277 authored items were written to the three labels. Their latent share is not a rate in the wild.
+    \item Word counts in the paper are whitespace, not a token bill and not energy.
+    \item String match misses paraphrases. That is why cosine is reported and not used.
+    \item IntentSim, the Rao and Daum\'e ranker, and SpanSeqGen were not run.
+    \item A later input table was assembled from templates. No model reply was collected for it.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[plain]
+  \vspace{1.35em}
+  {\color{line}\rule{2.2em}{3pt}}\\[0.7em]
+  {\Large\bfseries Ask only when the immediate answer would change.}\\[0.75em]
+  On 2{,}002 development questions: precision 0.931, F1 0.911.\\
+  Always asking: F1 0.697.\\[0.55em]
+  On all 21 latent questions, storing the reading matches the follow-up\\
+  and spends no clarification turn.
+  \vfill
+  {\color{muted}\scriptsize Sathwik Garikapati \quad Aagosh Raj Srivastava \quad SRM University-AP}
+\end{frame}
+
+\end{document}
