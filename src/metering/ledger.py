@@ -45,6 +45,7 @@ class TurnRecord:
     ttft_s: float | None = None
     total_s: float | None = None
     hit_rate: float | None = None
+    created_cache_tokens: int = 0
     under_resolved_prefill: bool = False
     under_resolved_decode: bool = False
     energy_source: str = ""
@@ -119,6 +120,7 @@ class ConversationLedger:
             ttft_s=cache.ttft_s,
             total_s=cache.total_s,
             hit_rate=hit,
+            created_cache_tokens=_safe(cache.created_cache_tokens),
             under_resolved_prefill=bool(prefill.under_resolved) if prefill else False,
             under_resolved_decode=bool(decode.under_resolved) if decode else False,
             energy_source=(prefill.energy_source if prefill else "")

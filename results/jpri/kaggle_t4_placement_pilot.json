@@ -1,0 +1,70 @@
+{
+  "record_type": "pipeline_pilot",
+  "paper_figure": false,
+  "reason": "One synthetic pair, one shot, clocks unlocked, AWQ 7B on a shared T4. Shows the placement mechanism. Not a DeferredDiv-Bench sweep and not mean ± std.",
+  "when": "2026-12-03",
+  "host": "Kaggle",
+  "engine": {
+    "name": "vllm",
+    "version": "0.34.0",
+    "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+    "quantization": "awq",
+    "dtype": "float16",
+    "max_model_len": 4096,
+    "gpu": "Tesla T4",
+    "gpu_index": 0,
+    "enable_prefix_caching": true,
+    "enable_prompt_tokens_details": true
+  },
+  "probe": {
+    "gpu_name": "Tesla T4",
+    "device_count": 2,
+    "driver": "580.178.04",
+    "vram_gb": 15.0,
+    "energy_counter_supported": true,
+    "idle_power_w_empty_gpu": 11.1136,
+    "update_interval_s": 0.0383,
+    "clocks": {"sm_mhz": 600, "memory_mhz": 405, "graphics_mhz": 600, "temperature_c": 36},
+    "clock_lock": {"succeeded": false, "returncode": 4, "reason": "current user cannot change clocks"}
+  },
+  "prefix_cache_check": {
+    "prompt_tokens": 350,
+    "second_request_cached_tokens": 320,
+    "pass": true
+  },
+  "idle_vs_serving_30s": {
+    "note": "Serving window was many short generations that stopped after about two tokens, not a long decode.",
+    "idle": {"joules": 982.62, "mean_w": 32.96, "source": "nvml_total_energy_counter"},
+    "serving": {"joules": 1939.81, "mean_w": 63.87, "source": "nvml_total_energy_counter", "requests": 298}
+  },
+  "placement_token_pair": {
+    "prompt_tokens": 735,
+    "cacheable_tokens": 704,
+    "uncached_tail_tokens": 31,
+    "rows": [
+      {"placement": "early", "kind": "prime", "cached_tokens": 0, "created_cache_tokens": 704},
+      {"placement": "early", "kind": "repeat", "cached_tokens": 704, "created_cache_tokens": 0},
+      {"placement": "early", "kind": "edit", "cached_tokens": 0, "created_cache_tokens": 704},
+      {"placement": "append", "kind": "prime", "cached_tokens": 0, "created_cache_tokens": 704},
+      {"placement": "append", "kind": "repeat", "cached_tokens": 704, "created_cache_tokens": 0},
+      {"placement": "append", "kind": "edit", "cached_tokens": 704, "created_cache_tokens": 0}
+    ]
+  },
+  "placement_joule_pair": {
+    "prompt_tokens": 735,
+    "single_shot": true,
+    "rows": [
+      {"placement": "early", "kind": "repeat", "cached_tokens": 704, "created_cache_tokens": 0, "joules": 6.47},
+      {"placement": "early", "kind": "edit", "cached_tokens": 0, "created_cache_tokens": 704, "joules": 39.88},
+      {"placement": "append", "kind": "repeat", "cached_tokens": 704, "created_cache_tokens": 0, "joules": 6.31},
+      {"placement": "append", "kind": "edit", "cached_tokens": 704, "created_cache_tokens": 0, "joules": 0.0}
+    ]
+  },
+  "tokenize_check": {
+    "prompt_tokens": 1415,
+    "append_first_diff": 1393,
+    "append_from_end": 22,
+    "early_first_diff": 14,
+    "early_from_end": 1401
+  }
+}

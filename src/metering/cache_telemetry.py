@@ -35,6 +35,7 @@ class RequestCacheStats:
     source: str
     ttft_s: float | None = None
     total_s: float | None = None
+    created_cache_tokens: int | None = None
 
     @property
     def new_prefill_tokens(self) -> int | None:
@@ -89,6 +90,9 @@ def parse_cached_tokens(payload: Any) -> RequestCacheStats:
     meta = _as_dict(body.get("meta_info") or body.get("meta"))
     if cached is None:
         cached = _first_int(meta, ("cached_tokens", "hit_tokens", "prefix_cached_tokens"))
+    created = _first_int(details, ("created_cache_tokens",))
+    if created is None:
+        created = _first_int(usage, ("created_cache_tokens",))
     source = "none"
     if cached is not None:
         if details.get("cached_tokens") is not None or details.get("cache_tokens") is not None:
@@ -104,6 +108,7 @@ def parse_cached_tokens(payload: Any) -> RequestCacheStats:
         completion_tokens=completion,
         cached_tokens=cached,
         source=source,
+        created_cache_tokens=created,
     )
 
 

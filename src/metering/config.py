@@ -82,8 +82,13 @@ def load_model(model_id: str) -> ModelConfig:
 
 
 def require_vram(model: ModelConfig, detected_vram_gb: float) -> None:
-    """Stop if the GPU is too small. Never silently switch models."""
-    if detected_vram_gb + 1e-6 < model.min_vram_gb:
+    """Stop if the GPU is too small. Never silently switch models.
+
+    Called by scripts/run_sanity_check.py after the NVML probe. NVML reports
+    bytes, so a 16 GB T4 often reads 15.0. One gigabyte of slack covers that
+    and still rejects a card a full gigabyte under the configured minimum.
+    """
+    if detected_vram_gb + 1.0 < model.min_vram_gb:
         awq_hint = (
             " Pass --model qwen2.5-7b-awq for a T4 16 GB."
             if model.id == "qwen2.5-7b"
