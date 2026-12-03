@@ -15,7 +15,8 @@ ATTRIBUTION_NOTE = (
     "E_reprefill_invalidation uses linear token share "
     "r / (prompt_tokens - cached_tokens) of the turn's prefill energy, "
     "where r = (prompt_tokens - cached_tokens) - new_tokens. "
-    "Prefill cost is not linear; theory will fit C_prefill(L)=aL+bL^2 later."
+    "Prefill cost is not linear. theory.cost.PrefillCost is C(L)=alpha*L+beta*L^2, "
+    "used by the ask/answer threshold. This ledger share stays linear."
 )
 
 

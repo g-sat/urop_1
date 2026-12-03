@@ -36,9 +36,11 @@ def align_readings(left: str, right: str) -> tuple[str, str]:
     return fit(words_l), fit(words_r)
 
 
-def evidence_text(item_id: str, seed: int, question: str) -> str:
+def evidence_text(item_id: str, seed: int, question: str, repeats: int = EVIDENCE_REPEATS) -> str:
+    if repeats < 1:
+        raise ValueError("repeats must be at least 1")
     nonce = f"S{seed} {item_id} "
-    body = (nonce + _SENTENCE) * EVIDENCE_REPEATS
+    body = (nonce + _SENTENCE) * repeats
     return f"Question: {question}\n{body}"
 
 
@@ -50,8 +52,9 @@ def build_messages(
     placement: Placement,
     item_id: str,
     seed: int,
+    repeats: int = EVIDENCE_REPEATS,
 ) -> list[dict[str, str]]:
-    evidence = evidence_text(item_id, seed, question)
+    evidence = evidence_text(item_id, seed, question, repeats)
     if placement == "early":
         system = "You are a clerk.\nInterpretation ledger:\n" + reading
         last = followup
@@ -87,3 +90,19 @@ def edited_token_count(before: list[int], after: list[int]) -> int:
         i -= 1
         j -= 1
     return max(1, j - first + 1)
+
+
+def invalidated_span_tokens(before: list[int], after: list[int]) -> int:
+    """Tokens from the first mismatch through the end of ``after``.
+
+    A chained prefix cache drops every later block, including a shared suffix.
+    ``edited_token_count`` excludes that suffix. This count keeps it, which is
+    the span Algorithm 1 prices.
+    """
+    if not after:
+        return 0
+    limit = min(len(before), len(after))
+    first = next((i for i in range(limit) if before[i] != after[i]), None)
+    if first is None:
+        return abs(len(after) - len(before))
+    return len(after) - first

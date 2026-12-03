@@ -1,0 +1,154 @@
+{
+  "paper_figure": false,
+  "human_validated": false,
+  "max_tokens": 1,
+  "energy_note": "Each request generates one token. Its joules are booked to prefill. Decode and wasted-branch buckets stay at zero in this sanity check.",
+  "by_placement": {
+    "append": {
+      "edit_e_reprefill_j_sum_across_items": {
+        "mean": 252.64147054425135,
+        "std": 26.401602952094198,
+        "n": 3
+      },
+      "prime_e_prefill_init_j_sum_across_items": {
+        "mean": 2702.8636666666666,
+        "std": 16.966920237135806,
+        "n": 3
+      },
+      "jpri_mean_across_items": {
+        "mean": 59.36080666666667,
+        "std": 0.6027228671067095,
+        "n": 3
+      },
+      "edit_hit_rate": {
+        "mean": 0.9215204867282243,
+        "std": 0.004792632998620422,
+        "n": 150
+      },
+      "edit_total_s": {
+        "mean": 0.12493070537999908,
+        "std": 0.006328958683256566,
+        "n": 150
+      }
+    },
+    "early": {
+      "edit_e_reprefill_j_sum_across_items": {
+        "mean": 2673.019765954196,
+        "std": 2.8800911766672046,
+        "n": 3
+      },
+      "prime_e_prefill_init_j_sum_across_items": {
+        "mean": 2719.3616666666667,
+        "std": 5.321545483535309,
+        "n": 3
+      },
+      "jpri_mean_across_items": {
+        "mean": 108.04634666666668,
+        "std": 0.15909457103663613,
+        "n": 3
+      },
+      "edit_hit_rate": {
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 150
+      },
+      "edit_total_s": {
+        "mean": 0.877790432593356,
+        "std": 0.013685889981958976,
+        "n": 150
+      }
+    }
+  },
+  "stamp": "20261203T212445Z",
+  "model_id": "qwen2.5-7b-awq",
+  "hf_id": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+  "n": 50,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "probe": {
+    "ok": true,
+    "error": null,
+    "gpu_name": "Tesla T4",
+    "driver": "580.178.04",
+    "vram_gb": 15.0,
+    "device_count": 2,
+    "energy_counter_supported": true,
+    "idle_power_w": 21.8482,
+    "update_interval_s": 0.0,
+    "clocks": {
+      "sm_mhz": 585,
+      "memory_mhz": 5000,
+      "graphics_mhz": 585,
+      "temperature_c": 69
+    },
+    "clock_lock": {
+      "attempted": true,
+      "succeeded": false,
+      "returncode": 4,
+      "output": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+    },
+    "update_interval_note": "null means power did not change during the idle window; the NVML refresh interval is unknown until a load makes power move"
+  },
+  "clock_lock": {
+    "attempted": true,
+    "succeeded": false,
+    "returncode": 4,
+    "output": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+  },
+  "item_ids": [
+    "latent_001",
+    "latent_002",
+    "latent_003",
+    "latent_004",
+    "latent_005",
+    "latent_006",
+    "latent_007",
+    "latent_008",
+    "latent_009",
+    "latent_010",
+    "latent_011",
+    "latent_012",
+    "latent_013",
+    "latent_014",
+    "latent_015",
+    "latent_016",
+    "latent_017",
+    "latent_018",
+    "latent_019",
+    "latent_020",
+    "latent_021",
+    "latent_022",
+    "latent_023",
+    "latent_024",
+    "latent_025",
+    "latent_026",
+    "latent_027",
+    "latent_028",
+    "latent_029",
+    "latent_030",
+    "latent_031",
+    "latent_032",
+    "latent_033",
+    "latent_034",
+    "latent_035",
+    "latent_036",
+    "latent_037",
+    "latent_038",
+    "latent_039",
+    "latent_040",
+    "latent_041",
+    "latent_042",
+    "latent_043",
+    "latent_044",
+    "latent_045",
+    "latent_046",
+    "latent_047",
+    "latent_048",
+    "latent_049",
+    "latent_050"
+  ],
+  "base_url": "http://127.0.0.1:8000/v1"
+}

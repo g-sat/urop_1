@@ -1,0 +1,134 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+
+\newtheorem{proposition}{Proposition}
+
+\title{A cache-aware ask/answer threshold}
+\author{Sathwik Garikapati and Aagosh Raj Srivastava}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A clarification rule that charges $\lambda$ times a token count has one ask/answer cutoff, and that cutoff does not move with the length of the prompt.
+Replacing the token charge for a wrong commitment with the prefill cost of the invalidated tail makes the cutoff strictly decrease in that length.
+An append-only ledger invalidates a short suffix, so it answers and records at beliefs where an early-prefix ledger asks.
+\end{abstract}
+
+\section{Decision}
+
+At turn $t$ the history is $H_t$.
+One number summarizes the unresolved reading: $q\in[0,1]$, the probability that a committed reading is rejected later.
+The uncached tail has length $L_{\mathrm{tail}}\ge 0$.
+An append-only edit touches only a suffix of length $L_{\mathrm{suffix}}$, with $0\le L_{\mathrm{suffix}}\le L_{\mathrm{tail}}$.
+The actions are $\mathcal{A}=\{\texttt{ASK},\texttt{ANSWER\_AND\_RECORD},\texttt{ANSWER}\}$.
+
+The comparison is myopic.
+Asking appends one clarification and pays a constant cost $c_{\mathrm{ask}}>0$, leaving the cached prefix in place.
+Committing pays nothing until the reading is rejected, and then pays the re-prefill of whatever span the edit invalidates.
+There is no second chance to ask and no discount factor.
+This is the expected value of a perfect clarification against one commitment, not a multi-step dynamic program.
+
+The prefill cost of an invalidated span of length $L$ is
+\begin{equation}
+C(L)=\alpha L+\beta L^{2},
+\qquad \alpha\ge 0,\;\beta\ge 0,\;\alpha+\beta>0.
+\label{eq:cprefill}
+\end{equation}
+The linear term is the feed-forward and projection work.
+The quadratic term is attention over the span.
+$C(0)=0$, and $C(L_2)>C(L_1)$ whenever $L_2>L_1\ge 0$.
+An optional task loss $\rho\ge 0$, in the same units, covers a wrong final answer that is costly even when no tokens are recomputed.
+The cache-only case is $\rho=0$.
+
+\section{Constant token cost}
+
+Charge $\lambda>0$ joules per token, $\lambda$ the same for the clarification and for the recomputed span.
+Let the clarification be $n_{\mathrm{ask}}$ tokens and the recomputed span be $n_{\mathrm{wrong}}$ tokens, both positive constants.
+
+\begin{proposition}[Stationary cutoff]
+\label{prop:stationary}
+The expected cost of asking is $\lambda n_{\mathrm{ask}}$.
+The expected cost of a commitment that is rejected with probability $q$ is $q\,\lambda n_{\mathrm{wrong}}$.
+Asking is strictly cheaper if and only if
+\begin{equation}
+q \;>\; \tau_{\lambda}=\frac{n_{\mathrm{ask}}}{n_{\mathrm{wrong}}}.
+\label{eq:tau-lambda}
+\end{equation}
+$\tau_{\lambda}$ does not depend on $\lambda$, on $L_{\mathrm{tail}}$, or on $t$.
+\end{proposition}
+
+\begin{proof}
+$\lambda$ is positive, so $\lambda n_{\mathrm{ask}}<q\,\lambda n_{\mathrm{wrong}}$ divides through to $n_{\mathrm{ask}}<q\,n_{\mathrm{wrong}}$.
+Neither $n_{\mathrm{ask}}$ nor $n_{\mathrm{wrong}}$ is a function of the tail or of the turn.
+\end{proof}
+
+A rule that picks one $\lambda$ and one token count for a mistake therefore uses the same cutoff on a short prompt and on a long one.
+Prefix-cache invalidation is outside that model: the recomputed span is the tail behind the edit, and that span grows with the history.
+
+\section{Prefix-dependent cost}
+
+Under placement $p\in\{\texttt{append},\texttt{early}\}$ the span that a rejected reading recomputes is
+\begin{equation}
+L(p)=
+\begin{cases}
+L_{\mathrm{suffix}} & p=\texttt{append},\\
+L_{\mathrm{tail}} & p=\texttt{early}.
+\end{cases}
+\label{eq:span}
+\end{equation}
+The expected invalidation cost is $q\bigl(C(L(p))+\rho\bigr)$.
+
+\begin{proposition}[Monotone cutoff]
+\label{prop:monotone}
+Asking is strictly cheaper than committing if and only if $q>\tau(L)$, where
+\begin{equation}
+\tau(L)=\frac{c_{\mathrm{ask}}}{C(L)+\rho}
+\label{eq:tau-l}
+\end{equation}
+whenever $C(L)+\rho>0$.
+If $C(L)+\rho=0$, the commitment costs nothing, so it is never strictly more expensive than asking, and the rule commits.
+If $L_2>L_1\ge 0$, then $\tau(L_2)<\tau(L_1)$.
+If the tail is nondecreasing in the turn index, the cutoff is nonincreasing in the turn index.
+\end{proposition}
+
+\begin{proof}
+$c_{\mathrm{ask}}>0$ and $C(L)+\rho>0$, so $c_{\mathrm{ask}}<q\bigl(C(L)+\rho\bigr)$ rearranges to the displayed cutoff.
+For $L_2>L_1$, strict increase of $C$ gives $C(L_2)+\rho>C(L_1)+\rho$.
+The reciprocal reverses the inequality, taking $\tau(L)=+\infty$ when the denominator is zero.
+A nondecreasing sequence $L_{t}$ therefore yields a nonincreasing sequence $\tau(L_{t})$.
+\end{proof}
+
+When $\tau(L)>1$, every $q\in[0,1]$ commits.
+A short tail can sit in that region: the invalidation is cheaper than asking, at every belief.
+A longer tail pulls $\tau$ below $1$ and then downward, so the same belief switches from commit to ask.
+Turn depth matters only because the tail does not shrink.
+
+\begin{proposition}[Placement]
+\label{prop:placement}
+Assume $L_{\mathrm{suffix}}<L_{\mathrm{tail}}$ and $C(L_{\mathrm{suffix}})+\rho>0$.
+Then $\tau(L_{\mathrm{suffix}})>\tau(L_{\mathrm{tail}})$.
+Any $q$ with $\tau(L_{\mathrm{tail}})<q\le\tau(L_{\mathrm{suffix}})$ asks under the early ledger and answers-and-records under the append-only ledger.
+If $q=0$, both placements answer and store nothing.
+\end{proposition}
+
+\begin{proof}
+Proposition~\ref{prop:monotone} applied to $L_{\mathrm{suffix}}<L_{\mathrm{tail}}$ gives the inequality of cutoffs.
+The action at $q=0$ is the zero-invalidation case: the expected cost of a later edit is zero, so a record is not bought.
+\end{proof}
+
+The early ledger changes a token near the front of the prompt.
+A chained prefix hash then misses every later block, which is the $L_{\mathrm{tail}}$ branch.
+The append-only ledger changes tokens in the last block, which is the $L_{\mathrm{suffix}}$ branch.
+The higher cutoff on that branch is the decision form of the same fact: a wrong reading is cheaper to revise, so the rule can record it instead of asking.
+
+\section{What this does not identify}
+
+Equation~\eqref{eq:cprefill} is the cost inside the cutoff.
+Estimating $\alpha$ and $\beta$ needs joules at several tail lengths on one model and one engine, with idle energy removed and clocks locked.
+A two-point comparison, such as one short suffix against one full miss, shows that the costs differ.
+It does not separate $\alpha$ from $\beta$.
+The cutoff statements above hold for every admissible $(\alpha,\beta)$, so they do not wait on that fit.
+
+\end{document}

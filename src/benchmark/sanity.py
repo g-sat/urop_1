@@ -61,6 +61,7 @@ def run_conversation(
     request_fn: RequestFn,
     meter: JouleMeter,
     tokenize_fn: TokenizeFn | None = None,
+    repeats: int | None = None,
 ) -> ConversationLedger:
     reading_a, reading_b = _reading_pair(item)
     common = {
@@ -70,12 +71,15 @@ def run_conversation(
         "item_id": str(item["id"]),
         "seed": seed,
     }
+    if repeats is not None:
+        common["repeats"] = repeats
     primed = build_messages(reading=reading_a, **common)
     edited = build_messages(reading=reading_b, **common)
     before_ids = _try_tokenize(tokenize_fn, primed)
     after_ids = _try_tokenize(tokenize_fn, edited)
 
-    ledger = ConversationLedger(f"{item['id']}/s{seed}/{placement}")
+    repeat_tag = f"/n{repeats}" if repeats is not None else ""
+    ledger = ConversationLedger(f"{item['id']}/s{seed}{repeat_tag}/{placement}")
     prime_stats, prime_energy = _timed(meter, f"{placement}-prime", request_fn, primed)
     uncached_prime = max(0, (prime_stats.prompt_tokens or 0) - (prime_stats.cached_tokens or 0))
     ledger.add_turn(

@@ -1,0 +1,7 @@
+id: qwen2.5-3b
+hf_id: Qwen/Qwen2.5-3B-Instruct
+dtype: float16
+quantization: null
+min_vram_gb: 8
+max_model_len: 4096
+notes: "Second T4 checkpoint. Public weights, fp16, fits beside the 7B AWQ run. The orchestrator serves one model at a time."

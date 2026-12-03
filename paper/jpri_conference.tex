@@ -1,0 +1,760 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[margin=0.75in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{newtxtext,newtxmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage[round,sort]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+
+\graphicspath{{figures/}}
+\theoremstyle{definition}
+\newtheorem{proposition}{Proposition}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Cache-aware stopping under latent ambiguity}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+\title{\vspace{-1.2em}Joules per Resolved Intent:\\
+Cache-Aware Stopping under Latent Ambiguity\vspace{-0.4em}}
+\author{Sathwik Garikapati \quad Aagosh Raj Srivastava\\
+Department of Computer Science and Engineering, SRM University-AP}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Clarification policies that charge a constant token price $\lambda$ use one ask-or-answer cutoff $\tau_{\lambda}$, and $\tau_{\lambda}$ does not depend on how long the prompt has become.
+A wrong recorded reading does not cost a constant number of tokens.
+On a prefix-caching engine an edit at the front of the prompt invalidates the tail, and the re-prefill of that tail scales with its length.
+We prove that the resulting cutoff falls strictly as the invalidated span grows, and that an append-only ledger, which touches only a suffix, answers and records at beliefs where an early ledger asks.
+On the AmbigQA development set, asking only when the immediate answers differ reaches F1 $0.911$.
+On 50 latent items, three seeds, and Qwen2.5-7B-Instruct-AWQ served by vLLM on one Tesla T4, the same reading edit costs $5.05\pm 0.53$\,J when the ledger is appended and $53.46\pm 0.06$\,J when it sits in the prefix, with cache hit rates $0.922$ and $0.000$.
+Those joules are the exchange energy $E_{\mathrm{exchange}}$. Intent resolution was not scored, so the run does not report joules per resolved intent. The session does not lock clocks and does not estimate $\alpha$ or $\beta$ in $C(L)=\alpha L+\beta L^{2}$.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+An assistant that answers every ambiguous question commits to one reading.
+An assistant that asks on every question spends a turn when every reading returns the same sentence.
+The decision turns on those answers.
+When the immediate answers differ, the question has to name the difference \citep{min-etal-2020-ambigqa,zhang-choi-2025-clarify}.
+When they match across readings, asking now does not change the sentence returned for this question, while a later turn can still depend on which reading was stored \citep{nahum-etal-2026-answers,rao-daume-iii-2018-learning}.
+The action in that case is to answer and record the reading.
+A prompted model produces the sentence from the text it is given unless the policy stops it \citep{brown-etal-2020-gpt3}.
+
+Recording the reading has a cache cost once the conversation is served from a prefix cache \citep{kwon-etal-2023-vllm,zheng-etal-2024-sglang}.
+The cache hashes each block together with the hash of the block before it, so a change near the front of the prompt misses every later block, and a change in the last block leaves the stored prefix in place.
+A policy that charges $\lambda$ times an assistant token count applies the same price to both edits \citep{ta-etal-2026-regretbench}.
+Training the model to ask more often changes parameters, and leaves that price untouched \citep{zhao-etal-2026-askbench,li-etal-2026-cigask}.
+
+This paper studies the inference-time rule.
+The contributions are:
+\begin{enumerate}
+\item Under a constant token price, the myopic ask cutoff $\tau_{\lambda}$ does not depend on $\lambda$, on tail length, or on turn depth (Proposition~\ref{prop:stationary}).
+\item If a rejected reading costs $C(L)=\alpha L+\beta L^{2}$, the cutoff $\tau(L)$ falls strictly in the invalidated length $L$, and therefore falls as the uncached tail grows with the turn (Proposition~\ref{prop:monotone}).
+\item Placing the ledger on the suffix raises that cutoff relative to placing it in the prefix, so the same belief records under one placement and asks under the other (Proposition~\ref{prop:placement}, Algorithm~\ref{alg:stop}).
+\end{enumerate}
+Two measurements sit under those statements.
+On the 2{,}002-question AmbigQA development set, asking only when the immediate answers differ is the high-precision policy against the multiple-answer label \citep{min-etal-2020-ambigqa}.
+On one T4 with prefix caching enabled, the early ledger misses the cache on every edit and spends about ten times the re-prefill energy of the append-only ledger.
+The same pair of lengths does not identify $\alpha$ and $\beta$, and the run is a controlled placement comparison on one checkpoint.
+
+Section~\ref{sec:related} places the cutoff against prior clarification benchmarks and against prefix-cache serving.
+Section~\ref{sec:setup} fixes notation.
+Section~\ref{sec:thresholds} proves the three statements and states the decision rule.
+Section~\ref{sec:placement} specifies where the ledger is written.
+Section~\ref{sec:experiments} reports the AmbigQA policies, the T4 energy comparison, and the rule applied to the measured spans.
+
+\section{Related Work}
+\label{sec:related}
+
+\subsection{When to ask}
+
+Clarifying questions have a long evaluation history as a ranking problem: given that a question will be asked, which question should it be \citep{aliannejadi-etal-2019-asking,rao-daume-iii-2018-learning}.
+\citet{rao-daume-iii-2018-learning} score a candidate by the expected value of perfect information, the decision-theoretic value of a single information purchase \citep{howard-1966-information,raiffa-schlaifer-1961-decision}.
+That ranking step takes the purchase as given.
+\citet{zhang-choi-2025-clarify} move the decision back one step and ask when the entropy of the intended output is high.
+Semantic entropy, verbalized confidence, and self-consistency estimate the same disagreement from samples or from the model's probabilities \citep{kuhn-etal-2023-semantic,kadavath-etal-2022-know,guo-etal-2017-calibration,wang-etal-2023-self-consistency}.
+Chain-of-thought prompting changes the sample that those estimators see \citep{wei-etal-2022-chain}.
+
+A second line trains the ask-versus-answer decision.
+AskBench uses rubric-guided rewards, and CIGAsk uses a counterfactual information-gain reward; both optimize the bit with GRPO \citep{zhao-etal-2026-askbench,li-etal-2026-cigask,shao-etal-2024-deepseekmath}.
+AU-Probe reads aleatoric uncertainty from a hidden state and emits a single-turn clarify signal \citep{liu-etal-2026-auprobe}.
+Those methods change the policy's parameters.
+The cutoff here is computed at inference time from the cache state.
+An uncertainty score enters only as the belief $q$, with no retraining.
+
+\subsection{Latent ambiguity and later correction}
+
+AmbigQA, built on Natural Questions, shows that many open questions have more than one answer \citep{min-etal-2020-ambigqa,kwiatkowski-etal-2019-natural}.
+AmbigDocs and CondAmbigQA extend that observation to entity names shared across documents and to answers that depend on an unstated condition \citep{lee-etal-2024-ambigdocs,li-etal-2025-condambigqa}.
+\citet{nahum-etal-2026-answers} separate a case those sets mix together: two valid readings that share the immediate answer.
+A detector that looks only at the current string does not fire, and a follow-up can still depend on the reading.
+We call that case latent and store the reading.
+
+A later clarification does not by itself undo an early commitment.
+\citet{lin-etal-2026-clarification} find that models treat a subsequent correction as extra context.
+\citet{shnaidman-2026-reset} reports a related recovery gap: history-preserving verbal resets restore clean-context behavior on 2 of 14 model--dataset pairs, while deleting the contaminated context restores all 14.
+This paper keeps the shared answer and measures the re-prefill cost of where the reading is written.
+The comparison with deletion is outside that measurement.
+
+RegretBench evaluates multi-turn clarification against a reference planner and charges $\lambda$ times assistant tokens \citep{ta-etal-2026-regretbench}.
+Its instances are drawn from AmbigDocs, CondAmbigQA, and a product-search set.
+The benchmark excludes items whose immediate answers match, and its cost does not depend on which prefix block changed.
+Proposition~\ref{prop:stationary} is that token-price cost.
+Proposition~\ref{prop:monotone} is the length-dependent cost the benchmark leaves out.
+The RegretBench report is an arXiv preprint; we cite it as such.
+
+\subsection{Prefix caches and energy}
+
+Self-attention is quadratic in sequence length \citep{vaswani-etal-2017-attention}.
+FlashAttention computes the same attention with IO-aware kernels, and FlashAttention-2 improves the parallel work partition; both still recompute the span that is no longer cached \citep{dao-etal-2022-flashattention,dao-2023-flashattention2}.
+Once the context is long, generative inference is dominated by the KV cache \citep{pope-etal-2023-scaling}.
+vLLM stores that cache in blocks and reuses a block only when the block tokens and the parent hash match \citep{kwon-etal-2023-vllm}.
+SGLang keeps the same prefix reuse in a radix tree \citep{zheng-etal-2024-sglang}.
+Prompt Cache can reuse a marked module at a new position \citep{gim-etal-2024-promptcache}.
+The ledgers here are ordinary chat turns, so reuse is the chained prefix.
+Orca's iteration-level batching and Splitwise's separation of prefill from decode are the serving setting in which a repeated prefill is the phase a placement should avoid \citep{yu-etal-2022-orca,patel-etal-2024-splitwise}.
+
+Energy accounting for NLP began with training \citep{strubell-etal-2019-energy,patterson-etal-2021-carbon}.
+Inference measurements since then show that batching, precision, and arrival timing move joules by more than the model card suggests \citep{luccioni-etal-2024-power,delavande-etal-2026-efficiency}.
+AWQ is the 4-bit format that fits the 7B checkpoint on a 16\,GB T4 \citep{lin-etal-2024-awq,yang-etal-2024-qwen25}.
+The placement comparison uses that checkpoint because the fp16 weights do not fit.
+A Llama-class model is the checkpoint for a later machine \citep{grattafiori-etal-2024-llama3}.
+
+\section{Problem Formulation}
+\label{sec:setup}
+
+At turn $t$ the history is $H_t$.
+Let $q\in[0,1]$ be the probability that a committed reading is rejected later.
+Let $L_{\mathrm{tail}}\ge 0$ be the uncached tail, and let $L_{\mathrm{suffix}}$ be the span of an append-only edit, with
+\begin{equation}
+0 \le L_{\mathrm{suffix}} \le L_{\mathrm{tail}}.
+\label{eq:lengths}
+\end{equation}
+The action set is
+\begin{equation}
+\mathcal{A}=\{\texttt{ASK},\;\texttt{ANSWER\_AND\_RECORD},\;\texttt{ANSWER}\}.
+\label{eq:actions}
+\end{equation}
+Asking appends one clarification, pays $c_{\mathrm{ask}}>0$, and leaves the cached prefix valid.
+Committing pays nothing until the reading is rejected, and then pays the re-prefill of the invalidated span.
+The comparison is one ask against one commitment \citep{howard-1966-information,wald-1947-sequential}.
+It is a myopic expected-value test, not a multi-step dynamic program.
+
+The prefill cost of an invalidated span of length $L$ is
+\begin{equation}
+C(L)=\alpha L+\beta L^{2},
+\qquad \alpha\ge 0,\;\beta\ge 0,\;\alpha+\beta>0.
+\label{eq:cprefill}
+\end{equation}
+The linear term is the feed-forward and projection work.
+The quadratic term is attention over the span that must be recomputed \citep{vaswani-etal-2017-attention,dao-etal-2022-flashattention}.
+$C(0)=0$, and $C$ is strictly increasing on $[0,+\infty)$.
+An optional task loss $\rho\ge 0$, in the same units, covers a wrong final answer that remains costly when no tokens are recomputed.
+The cache-only case is $\rho=0$.
+
+Joules per resolved intent divides conversation energy by a resolution count,
+\begin{equation}
+\mathrm{JPRI}
+=
+\frac{\sum E_{\mathrm{exchange}}}
+{\sum \mathbb{I}[\text{intent resolved}]}.
+\label{eq:jpri}
+\end{equation}
+Each summand is the energy of one finished two-turn exchange,
+\begin{equation}
+E_{\mathrm{exchange}}=E_{\mathrm{prime}}+E_{\mathrm{edit}},
+\label{eq:exchange}
+\end{equation}
+and both requests in that exchange returned token counts.
+The T4 log has no label for the indicator in \eqref{eq:jpri}, so the denominator is unobserved and the paper does not report a JPRI value.
+Table~\ref{tab:energy} reports $E_{\mathrm{exchange}}$, the numerator contribution of one exchange.
+That quantity is not an exact-match score.
+
+\section{Thresholds}
+\label{sec:thresholds}
+
+\subsection{Constant token price}
+
+Charge $\lambda>0$ per token for the clarification and for the recomputed span.
+Let those spans be the positive constants $n_{\mathrm{ask}}$ and $n_{\mathrm{wrong}}$.
+
+\begin{proposition}[Stationary cutoff]
+\label{prop:stationary}
+Asking costs $\lambda n_{\mathrm{ask}}$.
+A commitment rejected with probability $q$ costs $q\,\lambda n_{\mathrm{wrong}}$.
+Asking is strictly cheaper if and only if
+\begin{equation}
+q>\tau_{\lambda}=\frac{n_{\mathrm{ask}}}{n_{\mathrm{wrong}}}.
+\label{eq:tau-lambda}
+\end{equation}
+The cutoff $\tau_{\lambda}$ does not depend on $\lambda$, on $L_{\mathrm{tail}}$, or on $t$.
+The rule asks when $q>\tau_{\lambda}$ and commits when $q\le \tau_{\lambda}$.
+\end{proposition}
+
+\begin{proof}
+Asking is strictly cheaper when $\lambda n_{\mathrm{ask}} < q\,\lambda n_{\mathrm{wrong}}$.
+The token price satisfies $\lambda>0$, so dividing through by $\lambda$ produces $q>\tau_{\lambda}$ in \eqref{eq:tau-lambda}.
+Neither token count depends on the tail or on the turn, so the cutoff is constant along the dialogue.
+\end{proof}
+
+\citet{ta-etal-2026-regretbench} charge $\lambda\sum_t N^{\mathrm{asst}}_t$ for a dialogue, with one token price $\lambda$.
+A rule that uses this cost asks at the same beliefs on a short prompt and on a long one.
+
+\subsection{Prefix-dependent cost}
+
+Under placement $p$ the span a rejected reading recomputes is
+\begin{equation}
+L(p)=
+\begin{cases}
+L_{\mathrm{suffix}} & p=\mathrm{append},\\
+L_{\mathrm{tail}} & p=\mathrm{early}.
+\end{cases}
+\label{eq:span}
+\end{equation}
+The expected invalidation cost is $q\bigl(C(L(p))+\rho\bigr)$.
+
+\begin{proposition}[Monotone cutoff]
+\label{prop:monotone}
+Asking is strictly cheaper than committing if and only if $q>\tau(L)$, where
+\begin{equation}
+\tau(L)=\frac{c_{\mathrm{ask}}}{C(L)+\rho}
+\label{eq:tau-l}
+\end{equation}
+whenever $C(L)+\rho>0$.
+The zero-cost case is separate:
+\begin{equation}
+C(L)+\rho=0 \implies \text{the rule commits, and } \tau(L)=+\infty.
+\label{eq:zero-cost}
+\end{equation}
+If $L_2>L_1\ge 0$, then $\tau(L_2)<\tau(L_1)$, taking $\tau(L)=+\infty$ when the denominator is zero.
+If the tail is nondecreasing in the turn, the cutoff is nonincreasing in the turn.
+\end{proposition}
+
+\begin{proof}
+Because $c_{\mathrm{ask}}>0$, the inequality $c_{\mathrm{ask}}<q\bigl(C(L)+\rho\bigr)$ rearranges to \eqref{eq:tau-l} whenever the denominator is positive.
+A zero denominator leaves the commitment free, so the rule commits and the cutoff is $+\infty$.
+Strict increase of $C$ reverses the reciprocal, and a nondecreasing tail therefore yields a nonincreasing cutoff.
+\end{proof}
+
+When $\tau(L)>1$, every belief in $[0,1]$ commits.
+A short suffix can sit in that region.
+A long tail lowers $\tau(L)$, and the same belief $q$ then switches from record to ask.
+Turn depth enters only through the tail.
+Figure~\ref{fig:threshold} plots \eqref{eq:tau-l} for one admissible pair $(\alpha,\beta)=(1,0.001)$, with $c_{\mathrm{ask}}=100$, on the interval where the cutoff is at most $1$.
+The shape is Proposition~\ref{prop:monotone}.
+The pair is an illustration; it is not estimated from the measurements in Section~\ref{sec:energy}.
+
+\begin{proposition}[Placement]
+\label{prop:placement}
+Assume $L_{\mathrm{suffix}}<L_{\mathrm{tail}}$ and $C(L_{\mathrm{suffix}})+\rho>0$.
+Then $\tau(L_{\mathrm{suffix}})>\tau(L_{\mathrm{tail}})$.
+Any $q$ with $\tau(L_{\mathrm{tail}})<q\le \tau(L_{\mathrm{suffix}})$ asks under the early ledger and answers and records under the append-only ledger.
+If $q=0$, both placements answer and store nothing.
+\end{proposition}
+
+\begin{proof}
+Proposition~\ref{prop:monotone} applied to $L_{\mathrm{suffix}}<L_{\mathrm{tail}}$ gives the two cutoffs.
+At $q=0$ the expected edit cost is zero, so both placements return \texttt{ANSWER}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{jpri_threshold.pdf}
+\caption{Ask cutoff $\tau(L)$ under $C(L)=L+0.001\,L^{2}$ and $c_{\mathrm{ask}}=100$, on the interval where $\tau(L)\le 1$.
+Above that interval every belief commits.
+The coefficients illustrate Proposition~\ref{prop:monotone}.
+They are not a fit to Table~\ref{tab:energy}.}
+\label{fig:threshold}
+\end{figure}
+
+Algorithm~\ref{alg:stop} is the rule the propositions describe.
+Section~\ref{sec:energy} performs the edit under both placements, so the joules are compared on the same readings.
+Section~\ref{sec:trace} then evaluates the algorithm on those measured lengths and joules.
+
+\begin{algorithm}[t]
+\caption{Cache-aware action at one turn.}
+\label{alg:stop}
+\begin{algorithmic}[1]
+\Require $q$, $c_{\mathrm{ask}}$, $C$, placement $p$, lengths, $\rho\ge 0$
+\If{$q=0$}
+  \State \Return \texttt{ANSWER}
+\EndIf
+\State $L \gets L(p)$ as in \eqref{eq:span}
+\State $\tau \gets \tau(L)$ as in Proposition~\ref{prop:monotone}
+\If{$q>\tau$}
+  \State \Return \texttt{ASK}
+\Else
+  \State \Return \texttt{ANSWER\_AND\_RECORD}
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\section{Ledger Placement}
+\label{sec:placement}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=1pt, inner sep=3pt, align=left},
+  arr/.style={-{Stealth}, thick}
+]
+\node[box] (sys) {system};
+\node[box, below=2mm of sys] (ev) {evidence};
+\node[box, below=2mm of ev] (led) {ledger $+$ follow-up};
+\draw[arr] (sys) -- (ev);
+\draw[arr] (ev) -- (led);
+\node[right=2mm of led, text width=2.6cm] {append: the edit is in the last block};
+\end{tikzpicture}
+\caption{Append-only ledger.
+The evidence prefix stays cached.
+The reading is written in the last user turn, together with the follow-up.}
+\label{fig:append}
+\end{figure}
+
+Figure~\ref{fig:append} is the append placement.
+The system line is a fixed clerk instruction.
+The evidence turn is shared.
+The interpretation is concatenated into the last user message.
+The early placement writes that interpretation into the system message and leaves the last user message as the follow-up alone.
+The evidence tokens are identical.
+Only the position of the reading changes, which is the span $L(p)$ in \eqref{eq:span}.
+
+On a chained prefix cache, the early edit changes a token near position zero, so every later block misses \citep{kwon-etal-2023-vllm}.
+The append edit changes tokens inside the last partial block, and full blocks of the evidence stay hits.
+A one-token decode is enough to read \texttt{cached\_tokens} and \texttt{created\_cache\_tokens}.
+It is a cache probe, not a task answer.
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Asking when the current answers differ}
+\label{sec:ambigqa}
+
+The AmbigQA development set has 2{,}002 questions: 932 single-answer and 1{,}070 multiple-answer \citep{min-etal-2020-ambigqa,kwiatkowski-etal-2019-natural}.
+Candidate readings and answers were proposed by hosted models.
+The rule compares strings after lowercasing, rewriting ``\%'' as ``percent,'' and collapsing non-alphanumeric characters to spaces.
+The procedure does not retrieve Wikipedia, and it is not the AmbigQA reader of \citet{min-etal-2020-ambigqa}.
+Precision, recall, and F1 treat the AmbigQA label \mbox{multipleQAs} as the positive class, in the sense of \citet{manning-etal-2008-introduction}.
+
+\begin{table}[t]
+\centering
+\caption{Ask policies on the AmbigQA development set (2{,}002 questions).
+The positive class is \mbox{multipleQAs} \citep{min-etal-2020-ambigqa}.}
+\label{tab:ambigqa}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Policy & Acc. & P & R & F1 \\
+\midrule
+Ask if answers differ & 0.907 & 0.931 & 0.893 & 0.911 \\
+Ask if $k\ge 2$ & 0.913 & 0.928 & 0.908 & 0.918 \\
+MiniLM cosine $0.72$ & 0.851 & 0.928 & 0.781 & 0.848 \\
+Always ask & 0.534 & 0.534 & 1.000 & 0.697 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ambigqa} compares four policies on that label.
+Asking only when the immediate answers differ reaches F1 $0.911$ at precision $0.931$ ($955$ true asks and $71$ false asks).
+Asking whenever two readings exist is $0.007$ F1 higher and $0.003$ precision lower.
+Always asking scores accuracy $0.534$, the share of \mbox{multipleQAs} items ($1{,}070/2{,}002$), and F1 $0.697$.
+A MiniLM cluster at cosine $0.72$ scores F1 $0.848$ \citep{reimers-gurevych-2019-sentence-bert,wang-etal-2020-minilm}.
+That cosine was taken from a separate paraphrase check and was not retuned on AmbigQA.
+
+After the string rule, the 2{,}002 questions split into 1{,}026 decision, 955 none, and 21 latent.
+On those 21, the stored reading matches the follow-up in every case, and a uniform draw over readings matches it with mean $0.500$.
+The latent rate is a property of this factoid set.
+Dialogue can contain a higher share of the same pattern; this development set does not measure that share.
+
+\subsection{Re-prefill energy of the two ledgers}
+\label{sec:energy}
+
+The hardware comparison uses the first 50 authored latent items, seeds $\{0,1,2\}$, and both placements.
+Each seed repeats the same 50 items, so the standard deviation is energy noise on a fixed sample.
+The model is Qwen2.5-7B-Instruct-AWQ \citep{yang-etal-2024-qwen25,lin-etal-2024-awq}, served by vLLM 0.34 on one Tesla T4 with prefix caching and prompt-token details enabled \citep{kwon-etal-2023-vllm}.
+Each request generates one token at temperature 0.
+Energy is the NVML total-energy counter around that request.
+The ledger assigns re-prefill joules by the linear share of uncached tokens that belong to the invalidated tail.
+That share is an attribution of the measured request.
+It is not the quadratic model \eqref{eq:cprefill}.
+Clocks could not be locked: \texttt{nvidia-smi} returned permission error 4.
+A warm-up of 10 prompts preceded the timed items.
+
+\begin{table}[t]
+\centering
+\caption{Edit cost after the reading changes.
+Each entry is the mean $\pm$ sample standard deviation of three seed means, and each seed mean averages 50 items.
+The hit rate pools 150 edits.
+The last row is $E_{\mathrm{exchange}}$ from \eqref{eq:exchange}, the numerator term of \eqref{eq:jpri}.}
+\label{tab:energy}
+\small
+\begin{tabular}{lcc}
+\toprule
+ & Append & Early \\
+\midrule
+Re-prefill (J / edit) & $5.05\pm 0.53$ & $53.46\pm 0.06$ \\
+Cache hit rate & $0.922$ & $0.000$ \\
+Edit latency (s) & $0.125\pm 0.006$ & $0.878\pm 0.014$ \\
+$E_{\mathrm{exchange}}$ (J) & $59.4\pm 0.6$ & $108.0\pm 0.2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The early edit caches 0 tokens and writes about 896.
+The append edit caches 832 and writes 64, and $832+64=896$.
+The prime fill is about 54\,J under both placements, so the gap in $E_{\mathrm{exchange}}$ is the edit.
+Twenty-six of the 150 append edits read $0.00$\,J with the same cache counts as the other append edits.
+That is the counter floor on a short prefill, and those zeros remain inside the $5.05$\,J mean.
+
+Two lengths do not identify the separate coefficients $\alpha$ and $\beta$ in $C(L)=\alpha L+\beta L^{2}$ \eqref{eq:cprefill}.
+Joules per token are higher on the short suffix than on the long tail, so no nonnegative pair $(\alpha,\beta)$ passes through both means.
+A sweep of tail lengths, with idle energy removed and clocks locked, is the measurement that would identify them.
+Propositions~\ref{prop:monotone} and~\ref{prop:placement} hold for every admissible pair, and do not depend on that fit.
+
+\subsection{The rule on the measured spans}
+\label{sec:trace}
+
+The GPU requests did not choose among $\mathcal{A}$.
+Every request edited the ledger.
+Algorithm~\ref{alg:stop} is applied afterwards to the spans those edits invalidated: $L_{\mathrm{suffix}}=64$ tokens at $5.05$\,J, and $L_{\mathrm{tail}}=896$ tokens at $53.46$\,J.
+The price of asking is set to the suffix energy, $c_{\mathrm{ask}}=5.05$\,J, the cost of one short appended turn that leaves the prefix in place.
+This choice uses the measured means in Table~\ref{tab:energy}.
+It is not a fit of $\alpha$ and $\beta$.
+With $\rho=0$,
+\begin{equation}
+\tau(64)=\frac{5.05}{5.05}=1,
+\qquad
+\tau(896)=\frac{5.05}{53.46}=0.094.
+\label{eq:measured-tau}
+\end{equation}
+A belief asks only when $q$ is strictly above the cutoff.
+On $q\in[0,1]$, the append-only ledger answers and records for every $q>0$, and answers without a record at $q=0$.
+The early ledger records at $q=0.05$ and asks at $q=0.10$ and at every larger belief in Figure~\ref{fig:trace}.
+The same $q$ changes action with the placement because the measured edit costs differ.
+That is Proposition~\ref{prop:placement} on these two spans.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{jpri_decision.pdf}
+\caption{Algorithm~\ref{alg:stop} on the measured edit costs, with $c_{\mathrm{ask}}=5.05$\,J.
+The append-only row records for every belief in $[0,1]$.
+The early row records only to the left of $q=0.094$ and asks to the right of that cutoff \eqref{eq:measured-tau}.}
+\label{fig:trace}
+\end{figure}
+
+\section{Limitations}
+\label{sec:limits}
+
+The AmbigQA numbers use hosted models as proposers of readings.
+The AmbigQA reader, SpanSeqGen, was not run, and a second annotator did not relabel the 71 false asks.
+String equivalence misses paraphrases, so some latent items are counted as decision.
+The 50 hardware items are authored.
+They are not a human-validated set, and no agreement coefficient is reported.
+The T4 session could not lock clocks, the GPU was shared, and each request generated one token, so decode joules and wasted-branch joules are zero by construction.
+Time to first token was not measured, because the requests were not streamed.
+One AWQ 7B checkpoint is one point in the model family, not a sweep across families or scales \citep{grattafiori-etal-2024-llama3,yang-etal-2024-qwen25}.
+$E_{\mathrm{exchange}}$ adds the two requests that returned token counts.
+JPRI in \eqref{eq:jpri} would divide that energy by a count of resolved intents, and this run did not score resolution.
+The log also does not record whether the follow-up answer matched the stored reading.
+Algorithm~\ref{alg:stop} was not the policy inside the server.
+Section~\ref{sec:trace} evaluates it on the logged costs, with $c_{\mathrm{ask}}$ set equal to the measured suffix edit.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+A constant token price gives a clarification policy one cutoff, $\tau_{\lambda}=n_{\mathrm{ask}}/n_{\mathrm{wrong}}$, independent of prompt length.
+On a prefix-caching engine the price of revising a stored reading is the re-prefill of the span the edit invalidates, and the cutoff $\tau(L)$ falls as that span grows.
+Writing the reading at the end of the prompt keeps the evidence cached.
+Writing it at the front invalidates the tail.
+On the T4 comparison those two edits cost $5.05$\,J and $53.46$\,J, at hit rates $0.922$ and $0.000$.
+The measurement that remains is a clock-locked sweep over tail length, from which $\alpha$ and $\beta$ in \eqref{eq:cprefill} can be estimated.
+
+\begingroup
+\small
+\setlength{\bibsep}{4pt}
+\begin{thebibliography}{Reimers and Gurevych(2019)}
+
+\bibitem[Aliannejadi et~al.(2019)]{aliannejadi-etal-2019-asking}
+M.~Aliannejadi, H.~Zamani, F.~Crestani, and W.~B. Croft.
+2019.
+\newblock Asking clarifying questions in open-domain information-seeking conversations.
+\newblock In \emph{Proceedings of the 42nd International ACM SIGIR Conference on Research and Development in Information Retrieval (SIGIR)}, pages 475--484.
+
+\bibitem[Brown et~al.(2020)]{brown-etal-2020-gpt3}
+T.~B. Brown et~al.
+2020.
+\newblock Language models are few-shot learners.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\bibitem[Dao et~al.(2022)]{dao-etal-2022-flashattention}
+T.~Dao, D.~Y. Fu, S.~Ermon, A.~Rudra, and C.~R\'e.
+2022.
+\newblock FlashAttention: Fast and memory-efficient exact attention with {IO}-awareness.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\bibitem[Dao(2024)]{dao-2023-flashattention2}
+T.~Dao.
+2024.
+\newblock FlashAttention-2: Faster attention with better parallelism and work partitioning.
+\newblock In \emph{Proceedings of the International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Delavande et~al.(2026)]{delavande-etal-2026-efficiency}
+J.~Delavande, R.~Pierrard, and A.~S. Luccioni.
+2026.
+\newblock Understanding efficiency: Quantization, batching, and serving strategies in {LLM} energy use.
+\newblock Preprint, arXiv:2601.22362.
+
+\bibitem[Gim et~al.(2024)]{gim-etal-2024-promptcache}
+I.~Gim, G.~Chen, S.~Lee, N.~Sarda, A.~Khandelwal, and L.~Zhong.
+2024.
+\newblock Prompt Cache: Modular attention reuse for low-latency inference.
+\newblock In \emph{Proceedings of Machine Learning and Systems (MLSys)}.
+
+\bibitem[Grattafiori et~al.(2024)]{grattafiori-etal-2024-llama3}
+A.~Grattafiori et~al.
+2024.
+\newblock The {L}lama 3 herd of models.
+\newblock Preprint, arXiv:2407.21783.
+
+\bibitem[Guo et~al.(2017)]{guo-etal-2017-calibration}
+C.~Guo, G.~Pleiss, Y.~Sun, and K.~Q. Weinberger.
+2017.
+\newblock On calibration of modern neural networks.
+\newblock In \emph{Proceedings of the International Conference on Machine Learning (ICML)}.
+
+\bibitem[Howard(1966)]{howard-1966-information}
+R.~A. Howard.
+1966.
+\newblock Information value theory.
+\newblock \emph{IEEE Transactions on Systems Science and Cybernetics}, 2(1):22--26.
+
+\bibitem[Kadavath et~al.(2022)]{kadavath-etal-2022-know}
+S.~Kadavath et~al.
+2022.
+\newblock Language models (mostly) know what they know.
+\newblock Preprint, arXiv:2207.05221.
+
+\bibitem[Kuhn et~al.(2023)]{kuhn-etal-2023-semantic}
+L.~Kuhn, Y.~Gal, and S.~Farquhar.
+2023.
+\newblock Semantic uncertainty: Linguistic invariances for uncertainty estimation in natural language generation.
+\newblock In \emph{Proceedings of the International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Kwiatkowski et~al.(2019)]{kwiatkowski-etal-2019-natural}
+T.~Kwiatkowski et~al.
+2019.
+\newblock Natural Questions: A benchmark for question answering research.
+\newblock \emph{Transactions of the Association for Computational Linguistics}, 7:453--466.
+
+\bibitem[Kwon et~al.(2023)]{kwon-etal-2023-vllm}
+W.~Kwon, Z.~Li, S.~Zhuang, Y.~Sheng, L.~Zheng, C.~H. Yu, J.~E. Gonzalez, H.~Zhang, and I.~Stoica.
+2023.
+\newblock Efficient memory management for large language model serving with {P}aged{A}ttention.
+\newblock In \emph{Proceedings of the ACM Symposium on Operating Systems Principles (SOSP)}.
+
+\bibitem[Lee et~al.(2024)]{lee-etal-2024-ambigdocs}
+Y.~Lee, X.~Ye, and E.~Choi.
+2024.
+\newblock {A}mbig{D}ocs: Reasoning across documents on different entities under the same name.
+\newblock In \emph{Proceedings of the Conference on Language Modeling (COLM)}.
+
+\bibitem[Li et~al.(2025)]{li-etal-2025-condambigqa}
+Z.~Li, Y.~Li, H.~Xie, and S.~J. Qin.
+2025.
+\newblock {C}ond{A}mbig{QA}: A benchmark and dataset for conditional ambiguous question answering.
+\newblock In \emph{Proceedings of the Conference on Empirical Methods in Natural Language Processing (EMNLP)}.
+
+\bibitem[Li et~al.(2026)]{li-etal-2026-cigask}
+Y.~Li, X.~Wu, and H.~M. Meng.
+2026.
+\newblock When and how should an agent clarify? {CIGA}sk: Teaching {LLM}s to clarify via counterfactual information gain.
+\newblock In \emph{Findings of the Association for Computational Linguistics: EMNLP 2026}.
+
+\bibitem[Lin et~al.(2024)]{lin-etal-2024-awq}
+J.~Lin, J.~Tang, H.~Tang, S.~Yang, W.-M. Chen, W.-C. Wang, G.~Xiao, X.~Dang, C.~Gan, and S.~Han.
+2024.
+\newblock {AWQ}: Activation-aware weight quantization for on-device {LLM} compression and acceleration.
+\newblock In \emph{Proceedings of Machine Learning and Systems (MLSys)}.
+
+\bibitem[Lin et~al.(2026)]{lin-etal-2026-clarification}
+J.~Lin, X.~Li, F.~Wang, R.~Douglas, R.~Golani, and J.~Chheda.
+2026.
+\newblock Clarification is not correction: {LLM}s fail to let go.
+\newblock Preprint, arXiv:2609.25337.
+
+\bibitem[Liu et~al.(2026)]{liu-etal-2026-auprobe}
+Y.~Liu, Y.~Liu, P.~Mbuvi, Z.~Li, R.~Yao, G.~Lim, and D.~Wang.
+2026.
+\newblock Mind the ambiguity: Aleatoric uncertainty quantification in {LLM}s for safe medical question answering.
+\newblock In \emph{Proceedings of the ACM Web Conference (WWW)}.
+
+\bibitem[Luccioni et~al.(2024)]{luccioni-etal-2024-power}
+A.~S. Luccioni, Y.~Jernite, and E.~Strubell.
+2024.
+\newblock Power hungry processing: Watts driving the cost of {AI} deployment?
+\newblock In \emph{Proceedings of the ACM Conference on Fairness, Accountability, and Transparency (FAccT)}.
+
+\bibitem[Manning et~al.(2008)]{manning-etal-2008-introduction}
+C.~D. Manning, P.~Raghavan, and H.~Sch\"utze.
+2008.
+\newblock \emph{Introduction to Information Retrieval}.
+\newblock Cambridge University Press.
+
+\bibitem[Min et~al.(2020)]{min-etal-2020-ambigqa}
+S.~Min, J.~Michael, H.~Hajishirzi, and L.~Zettlemoyer.
+2020.
+\newblock {A}mbig{QA}: Answering ambiguous open-domain questions.
+\newblock In \emph{Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP)}, pages 5783--5797.
+
+\bibitem[Nahum et~al.(2026)]{nahum-etal-2026-answers}
+O.~Nahum, N.~Nayman, J.~Fhima, A.~Zolfi, J.~Levy, S.~Mazor, and P.~Favaro.
+2026.
+\newblock From answers to interpretations: Rethinking ambiguity-induced aleatoric uncertainty estimation in {LLM}s.
+\newblock In \emph{Findings of the Association for Computational Linguistics: EMNLP 2026}.
+
+\bibitem[Patel et~al.(2024)]{patel-etal-2024-splitwise}
+P.~Patel, E.~Choukse, C.~Zhang, A.~Shah, \'{I}.~Goiri, S.~Maleki, and R.~Bianchini.
+2024.
+\newblock Splitwise: Efficient generative {LLM} inference using phase splitting.
+\newblock In \emph{Proceedings of the ACM/IEEE International Symposium on Computer Architecture (ISCA)}.
+
+\bibitem[Patterson et~al.(2021)]{patterson-etal-2021-carbon}
+D.~Patterson, J.~Gonzalez, Q.~Le, C.~Liang, L.-M. Munguia, D.~Rothchild, D.~So, M.~Texier, and J.~Dean.
+2021.
+\newblock Carbon emissions and large neural network training.
+\newblock Preprint, arXiv:2104.10350.
+
+\bibitem[Pope et~al.(2022)]{pope-etal-2023-scaling}
+R.~Pope, S.~Douglas, A.~Chowdhery, J.~Devlin, J.~Bradbury, A.~Levskaya, J.~Heek, K.~Xiao, S.~Agrawal, and J.~Dean.
+2022.
+\newblock Efficiently scaling transformer inference.
+\newblock Preprint, arXiv:2211.05102.
+
+\bibitem[Raiffa and Schlaifer(1961)]{raiffa-schlaifer-1961-decision}
+H.~Raiffa and R.~Schlaifer.
+1961.
+\newblock \emph{Applied Statistical Decision Theory}.
+\newblock Harvard Business School.
+
+\bibitem[Rao and Daum\'e~III(2018)]{rao-daume-iii-2018-learning}
+S.~Rao and H.~Daum\'e~III.
+2018.
+\newblock Learning to ask good questions: Ranking clarification questions using neural expected value of perfect information.
+\newblock In \emph{Proceedings of the 56th Annual Meeting of the Association for Computational Linguistics (ACL)}, pages 2737--2746.
+
+\bibitem[Reimers and Gurevych(2019)]{reimers-gurevych-2019-sentence-bert}
+N.~Reimers and I.~Gurevych.
+2019.
+\newblock Sentence-{BERT}: Sentence embeddings using {S}iamese {BERT}-networks.
+\newblock In \emph{Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing (EMNLP)}, pages 3982--3992.
+
+\bibitem[Shao et~al.(2024)]{shao-etal-2024-deepseekmath}
+Z.~Shao, P.~Wang, Q.~Zhu, R.~Xu, J.~Song, X.~Bi, H.~Zhang, M.~Zhang, Y.~K. Li, Y.~Wu, and D.~Guo.
+2024.
+\newblock {D}eep{S}eek{M}ath: Pushing the limits of mathematical reasoning in open language models.
+\newblock Preprint, arXiv:2402.03300.
+
+\bibitem[Shnaidman(2026)]{shnaidman-2026-reset}
+A.~Shnaidman.
+2026.
+\newblock Reset is not recovery: Evaluating recoverability from false conversational context via sycophancy hysteresis.
+\newblock Preprint, arXiv:2609.33672.
+
+\bibitem[Strubell et~al.(2019)]{strubell-etal-2019-energy}
+E.~Strubell, A.~Ganesh, and A.~McCallum.
+2019.
+\newblock Energy and policy considerations for deep learning in {NLP}.
+\newblock In \emph{Proceedings of the 57th Annual Meeting of the Association for Computational Linguistics (ACL)}.
+
+\bibitem[Ta et~al.(2026)]{ta-etal-2026-regretbench}
+M.~N. Ta, M.~A.~T. Nguyen, D.~D. Nguyen, Y.~Wang, and P.~Nakov.
+2026.
+\newblock One more turn, less regret: A regret-based multi-turn benchmark for {LLM}s' clarification policies.
+\newblock Preprint, arXiv:2607.21143.
+
+\bibitem[Vaswani et~al.(2017)]{vaswani-etal-2017-attention}
+A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N. Gomez, \L. Kaiser, and I.~Polosukhin.
+2017.
+\newblock Attention is all you need.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\bibitem[Wald(1947)]{wald-1947-sequential}
+A.~Wald.
+1947.
+\newblock \emph{Sequential Analysis}.
+\newblock Wiley.
+
+\bibitem[Wang et~al.(2020)]{wang-etal-2020-minilm}
+W.~Wang, F.~Wei, L.~Dong, H.~Bao, N.~Yang, and M.~Zhou.
+2020.
+\newblock {M}ini{LM}: Deep self-attention distillation for task-agnostic compression of pre-trained transformers.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\bibitem[Wang et~al.(2023)]{wang-etal-2023-self-consistency}
+X.~Wang et~al.
+2023.
+\newblock Self-consistency improves chain of thought reasoning in language models.
+\newblock In \emph{Proceedings of the International Conference on Learning Representations (ICLR)}.
+
+\bibitem[Wei et~al.(2022)]{wei-etal-2022-chain}
+J.~Wei, X.~Wang, D.~Schuurmans, M.~Bosma, B.~Ichter, F.~Xia, E.~H. Chi, Q.~V. Le, and D.~Zhou.
+2022.
+\newblock Chain-of-thought prompting elicits reasoning in large language models.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\bibitem[Yang et~al.(2024)]{yang-etal-2024-qwen25}
+A.~Yang et~al.
+2024.
+\newblock Qwen2.5 technical report.
+\newblock Preprint, arXiv:2412.15115.
+
+\bibitem[Yu et~al.(2022)]{yu-etal-2022-orca}
+G.-I. Yu, J.~S. Jeong, G.-W. Kim, S.~Kim, and B.-G. Chun.
+2022.
+\newblock Orca: A distributed serving system for transformer-based generative models.
+\newblock In \emph{Proceedings of the USENIX Symposium on Operating Systems Design and Implementation (OSDI)}.
+
+\bibitem[Zhang and Choi(2025)]{zhang-choi-2025-clarify}
+M.~J.~Q. Zhang and E.~Choi.
+2025.
+\newblock Clarify when necessary: Resolving ambiguity through interaction with {LM}s.
+\newblock In \emph{Findings of the Association for Computational Linguistics: NAACL 2025}, pages 5541--5558.
+
+\bibitem[Zhao et~al.(2026)]{zhao-etal-2026-askbench}
+J.~Zhao, K.~Fang, and L.~Cheng.
+2026.
+\newblock When and what to ask: {A}sk{B}ench and rubric-guided {RLVR} for {LLM} clarification.
+\newblock In \emph{Findings of the Association for Computational Linguistics: ACL 2026}.
+
+\bibitem[Zheng et~al.(2024)]{zheng-etal-2024-sglang}
+L.~Zheng, L.~Yin, Z.~Xie, C.~Sun, J.~Huang, C.~H. Yu, S.~Cao, C.~Kozyrakis, I.~Stoica, J.~E. Gonzalez, C.~Barrett, and Y.~Sheng.
+2024.
+\newblock {SGL}ang: Efficient execution of structured language model programs.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
