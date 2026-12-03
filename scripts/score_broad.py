@@ -30,7 +30,7 @@ from ambiguity_layer.latent.measure import (
 )
 
 OUT_JSON = ROOT / "results" / "broad" / "broad_metrics.json"
-FIG_DIRS = [ROOT / "results" / "figures", ROOT / "paper" / "figures"]
+FIG_DIRS = [ROOT / "paper" / "figures"]
 POLICY_ORDER = [ASK_IF_MANY, RULE, STORE, FORGET]
 POLICY_LABELS = {
     ASK_IF_MANY: "Ask if k>=2",

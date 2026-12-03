@@ -9,9 +9,6 @@ Reads first-pass JSONL plus results/ambigqa_second_pass overrides.
 Each item has readings, immediate_answers, followup_answers, and n.
 Gold comes from ambigqa_type on the batch JSON.
 Writes results/ambigqa_cursor/baseline_metrics.json.
-
-User instruction: score every baseline as the same ask bit against
-multipleQAs on the 2,002 development questions.
 """
 
 from __future__ import annotations

@@ -1,10 +1,4 @@
-"""Labeled cases. scripts/eval_latent.py and tests/test_latent.py read CASES.
-
-No existing file stores a reading, an immediate answer, and a follow-up answer
-for latent ambiguity. Gold is compared only after classify() returns.
-
-User instruction: "do this then i need you to evaluate this and check clearly with ecc after u impliment thjs"
-"""
+"""The 12 specification cases. Gold is compared only after classify() returns."""
 
 from __future__ import annotations
 

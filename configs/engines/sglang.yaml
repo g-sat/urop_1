@@ -1,0 +1,8 @@
+name: sglang
+host: 127.0.0.1
+port: 30000
+radix_attention: true
+extra_args:
+  - --enable-cache-report
+metrics_path: /metrics
+openai_path: /v1

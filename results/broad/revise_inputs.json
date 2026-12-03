@@ -1,0 +1,60 @@
+{
+  "note": "The second message names reading 1 after the first answer used reading 0. That sentence is removed before the prompt is sent. rejected_still_in_prompt is 1 when that first reading is still in the text sent onward. No model reply is included unless --live was used.",
+  "authored": {
+    "store_forever": {
+      "n": 114,
+      "rejected_still_in_prompt": 1.0,
+      "chosen_in_prompt": 0.0,
+      "mean_clarification_turns": 0.0
+    },
+    "forget_prompt": {
+      "n": 114,
+      "rejected_still_in_prompt": 1.0,
+      "chosen_in_prompt": 0.0,
+      "mean_clarification_turns": 0.0
+    },
+    "delete": {
+      "n": 114,
+      "rejected_still_in_prompt": 0.0,
+      "chosen_in_prompt": 1.0,
+      "mean_clarification_turns": 0.0
+    },
+    "ask_rebuild": {
+      "n": 114,
+      "rejected_still_in_prompt": 0.0,
+      "chosen_in_prompt": 1.0,
+      "mean_clarification_turns": 1.0
+    }
+  },
+  "ambigqa": {
+    "store_forever": {
+      "n": 21,
+      "rejected_still_in_prompt": 1.0,
+      "chosen_in_prompt": 0.0,
+      "mean_clarification_turns": 0.0
+    },
+    "forget_prompt": {
+      "n": 21,
+      "rejected_still_in_prompt": 1.0,
+      "chosen_in_prompt": 0.0,
+      "mean_clarification_turns": 0.0
+    },
+    "delete": {
+      "n": 21,
+      "rejected_still_in_prompt": 0.0,
+      "chosen_in_prompt": 1.0,
+      "mean_clarification_turns": 0.0
+    },
+    "ask_rebuild": {
+      "n": 21,
+      "rejected_still_in_prompt": 0.0,
+      "chosen_in_prompt": 1.0,
+      "mean_clarification_turns": 1.0
+    }
+  },
+  "authored_latent": 128,
+  "authored_usable": 114,
+  "ambigqa_latent": 21,
+  "ambigqa_usable": 21,
+  "live": false
+}

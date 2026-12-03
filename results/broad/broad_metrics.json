@@ -1,0 +1,314 @@
+{
+  "note": "Word counts split stored field text on whitespace and add a short instruction. They are not provider usage. The direct row uses the first stored immediate answer as the completion length.",
+  "ambigqa_n": 2002,
+  "constructed_n": 277,
+  "constructed_by_gold": {
+    "decision": 109,
+    "latent": 128,
+    "none": 40
+  },
+  "turns_ambigqa": {
+    "all": {
+      "ask_if_k_ge_2": {
+        "n": 2002,
+        "mean_clarification_turns": 0.5235,
+        "mean_turn2_match": 1.0,
+        "current_fixed_rate": 1.0
+      },
+      "ask_if_answers_differ": {
+        "n": 2002,
+        "mean_clarification_turns": 0.5125,
+        "mean_turn2_match": 1.0,
+        "current_fixed_rate": 1.0
+      },
+      "answer_and_store": {
+        "n": 2002,
+        "mean_clarification_turns": 0.0,
+        "mean_turn2_match": 1.0,
+        "current_fixed_rate": 0.4875
+      },
+      "answer_and_forget": {
+        "n": 2002,
+        "mean_clarification_turns": 0.0,
+        "mean_turn2_match": 0.7489,
+        "current_fixed_rate": 0.4875
+      }
+    },
+    "by_label": {
+      "decision": {
+        "ask_if_k_ge_2": {
+          "n": 1026,
+          "mean_clarification_turns": 1.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "ask_if_answers_differ": {
+          "n": 1026,
+          "mean_clarification_turns": 1.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_store": {
+          "n": 1026,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 0.0
+        },
+        "answer_and_forget": {
+          "n": 1026,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 0.5203,
+          "current_fixed_rate": 0.0
+        }
+      },
+      "latent": {
+        "ask_if_k_ge_2": {
+          "n": 21,
+          "mean_clarification_turns": 1.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "ask_if_answers_differ": {
+          "n": 21,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_store": {
+          "n": 21,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_forget": {
+          "n": 21,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 0.5,
+          "current_fixed_rate": 1.0
+        }
+      },
+      "none": {
+        "ask_if_k_ge_2": {
+          "n": 955,
+          "mean_clarification_turns": 0.001,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "ask_if_answers_differ": {
+          "n": 955,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_store": {
+          "n": 955,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_forget": {
+          "n": 955,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        }
+      }
+    }
+  },
+  "turns_constructed": {
+    "all": {
+      "ask_if_k_ge_2": {
+        "n": 277,
+        "mean_clarification_turns": 1.0,
+        "mean_turn2_match": 1.0,
+        "current_fixed_rate": 1.0
+      },
+      "ask_if_answers_differ": {
+        "n": 277,
+        "mean_clarification_turns": 0.3935,
+        "mean_turn2_match": 1.0,
+        "current_fixed_rate": 1.0
+      },
+      "answer_and_store": {
+        "n": 277,
+        "mean_clarification_turns": 0.0,
+        "mean_turn2_match": 1.0,
+        "current_fixed_rate": 0.6065
+      },
+      "answer_and_forget": {
+        "n": 277,
+        "mean_clarification_turns": 0.0,
+        "mean_turn2_match": 0.58,
+        "current_fixed_rate": 0.6065
+      }
+    },
+    "by_label": {
+      "decision": {
+        "ask_if_k_ge_2": {
+          "n": 109,
+          "mean_clarification_turns": 1.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "ask_if_answers_differ": {
+          "n": 109,
+          "mean_clarification_turns": 1.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_store": {
+          "n": 109,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 0.0
+        },
+        "answer_and_forget": {
+          "n": 109,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 0.5199,
+          "current_fixed_rate": 0.0
+        }
+      },
+      "latent": {
+        "ask_if_k_ge_2": {
+          "n": 128,
+          "mean_clarification_turns": 1.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "ask_if_answers_differ": {
+          "n": 128,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_store": {
+          "n": 128,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_forget": {
+          "n": 128,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 0.5,
+          "current_fixed_rate": 1.0
+        }
+      },
+      "none": {
+        "ask_if_k_ge_2": {
+          "n": 40,
+          "mean_clarification_turns": 1.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "ask_if_answers_differ": {
+          "n": 40,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_store": {
+          "n": 40,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        },
+        "answer_and_forget": {
+          "n": 40,
+          "mean_clarification_turns": 0.0,
+          "mean_turn2_match": 1.0,
+          "current_fixed_rate": 1.0
+        }
+      }
+    }
+  },
+  "clarification_ambigqa": {
+    "n_decision": 1026,
+    "answer_list_names_every_answer": 1026,
+    "reading_list_names_every_answer": 4,
+    "generic_names_every_answer": 0,
+    "answer_list_rate": 1.0,
+    "reading_list_rate": 0.0039,
+    "generic_rate": 0.0
+  },
+  "clarification_constructed": {
+    "n_decision": 109,
+    "answer_list_names_every_answer": 109,
+    "reading_list_names_every_answer": 9,
+    "generic_names_every_answer": 0,
+    "answer_list_rate": 1.0,
+    "reading_list_rate": 0.0826,
+    "generic_rate": 0.0
+  },
+  "lengths_ambigqa": {
+    "direct": {
+      "n": 2002,
+      "prompt_words": 32131,
+      "completion_words": 5751,
+      "calls": 2002,
+      "mean_prompt_words": 16.05,
+      "mean_completion_words": 2.87,
+      "mean_calls": 1.0
+    },
+    "full": {
+      "n": 2002,
+      "prompt_words": 56155,
+      "completion_words": 61208,
+      "calls": 2002,
+      "mean_prompt_words": 28.05,
+      "mean_completion_words": 30.57,
+      "mean_calls": 1.0
+    },
+    "two_stage": {
+      "n": 2002,
+      "prompt_words": 41157,
+      "completion_words": 36305,
+      "calls": 2024,
+      "mean_prompt_words": 20.56,
+      "mean_completion_words": 18.13,
+      "mean_calls": 1.011
+    }
+  },
+  "lengths_on_five_answer_slice": {
+    "n": 1000,
+    "direct": {
+      "n": 1000,
+      "prompt_words": 16025,
+      "completion_words": 2919,
+      "calls": 1000,
+      "mean_prompt_words": 16.02,
+      "mean_completion_words": 2.92,
+      "mean_calls": 1.0
+    },
+    "five": {
+      "n": 1000,
+      "prompt_words": 19025,
+      "completion_words": 16250,
+      "calls": 1000,
+      "mean_prompt_words": 19.02,
+      "mean_completion_words": 16.25,
+      "mean_calls": 1.0
+    },
+    "full": {
+      "n": 1000,
+      "prompt_words": 28025,
+      "completion_words": 30051,
+      "calls": 1000,
+      "mean_prompt_words": 28.02,
+      "mean_completion_words": 30.05,
+      "mean_calls": 1.0
+    },
+    "two_stage": {
+      "n": 1000,
+      "prompt_words": 20531,
+      "completion_words": 17776,
+      "calls": 1011,
+      "mean_prompt_words": 20.53,
+      "mean_completion_words": 17.78,
+      "mean_calls": 1.011
+    }
+  },
+  "followup_completion_words_withheld": 24903,
+  "followup_completion_share_withheld": 0.4069
+}

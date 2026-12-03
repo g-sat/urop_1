@@ -1,0 +1,461 @@
+{
+  "batch_007.jsonl": {
+    "counts": {
+      "decision": 22,
+      "none": 18
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_008.jsonl": {
+    "counts": {
+      "none": 21,
+      "decision": 18,
+      "latent": 1
+    },
+    "latent": [
+      "-8076774342159568962"
+    ],
+    "n": 40
+  },
+  "batch_010.jsonl": {
+    "counts": {
+      "none": 29,
+      "decision": 11
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_011.jsonl": {
+    "counts": {
+      "none": 20,
+      "decision": 19,
+      "latent": 1
+    },
+    "latent": [
+      "-8636176444481722834"
+    ],
+    "n": 40
+  },
+  "batch_013.jsonl": {
+    "counts": {
+      "decision": 24,
+      "none": 16
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_014.jsonl": {
+    "counts": {
+      "decision": 21,
+      "none": 19
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_015.jsonl": {
+    "counts": {
+      "decision": 20,
+      "none": 19,
+      "latent": 1
+    },
+    "latent": [
+      "-1715582751975338829"
+    ],
+    "n": 40
+  },
+  "batch_017.jsonl": {
+    "counts": {
+      "none": 17,
+      "decision": 21,
+      "latent": 2
+    },
+    "latent": [
+      "-8749546022725061810",
+      "2567653241161414009"
+    ],
+    "n": 40
+  },
+  "batch_018.jsonl": {
+    "counts": {
+      "none": 24,
+      "decision": 16
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_019.jsonl": {
+    "counts": {
+      "none": 21,
+      "decision": 19
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_020.jsonl": {
+    "counts": {
+      "none": 18,
+      "decision": 21,
+      "latent": 1
+    },
+    "latent": [
+      "545844467769906129"
+    ],
+    "n": 40
+  },
+  "batch_022.jsonl": {
+    "counts": {
+      "none": 13,
+      "decision": 27
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_023.jsonl": {
+    "counts": {
+      "decision": 19,
+      "none": 20,
+      "latent": 1
+    },
+    "latent": [
+      "1249880653163144885"
+    ],
+    "n": 40
+  },
+  "batch_025.jsonl": {
+    "counts": {
+      "decision": 16,
+      "none": 24
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_026.jsonl": {
+    "counts": {
+      "none": 13,
+      "decision": 26,
+      "latent": 1
+    },
+    "latent": [
+      "-2089902327121633962"
+    ],
+    "n": 40
+  },
+  "batch_028.jsonl": {
+    "counts": {
+      "decision": 18,
+      "none": 22
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_030.jsonl": {
+    "counts": {
+      "decision": 18,
+      "none": 22
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_031.jsonl": {
+    "counts": {
+      "decision": 26,
+      "none": 14
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_032.jsonl": {
+    "counts": {
+      "decision": 20,
+      "none": 18,
+      "latent": 2
+    },
+    "latent": [
+      "-3063227472615822245",
+      "-1891820133994370466"
+    ],
+    "n": 40
+  },
+  "batch_034.jsonl": {
+    "counts": {
+      "decision": 23,
+      "none": 17
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_006.jsonl": {
+    "counts": {
+      "decision": 19,
+      "none": 21
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_016.jsonl": {
+    "counts": {
+      "none": 26,
+      "decision": 14
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_024.jsonl": {
+    "counts": {
+      "none": 21,
+      "decision": 19
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_027.jsonl": {
+    "counts": {
+      "decision": 22,
+      "none": 18
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_029.jsonl": {
+    "counts": {
+      "none": 17,
+      "decision": 21,
+      "latent": 2
+    },
+    "latent": [
+      "8664313149431483137",
+      "-7107451847736466737"
+    ],
+    "n": 40
+  },
+  "batch_035.jsonl": {
+    "counts": {
+      "none": 19,
+      "decision": 20,
+      "latent": 1
+    },
+    "latent": [
+      "307568521844321426"
+    ],
+    "n": 40
+  },
+  "batch_009.jsonl": {
+    "counts": {
+      "none": 25,
+      "decision": 15
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_012.jsonl": {
+    "counts": {
+      "decision": 17,
+      "none": 23
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_033.jsonl": {
+    "counts": {
+      "none": 22,
+      "decision": 18
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_036.jsonl": {
+    "counts": {
+      "decision": 23,
+      "none": 17
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_039.jsonl": {
+    "counts": {
+      "none": 16,
+      "decision": 24
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_040.jsonl": {
+    "counts": {
+      "none": 22,
+      "decision": 17,
+      "latent": 1
+    },
+    "latent": [
+      "4572117518524254060"
+    ],
+    "n": 40
+  },
+  "batch_021.jsonl": {
+    "counts": {
+      "decision": 22,
+      "none": 18
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_050.jsonl": {
+    "counts": {
+      "decision": 1,
+      "none": 1
+    },
+    "latent": [],
+    "n": 2
+  },
+  "batch_037.jsonl": {
+    "counts": {
+      "none": 15,
+      "decision": 25
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_049.jsonl": {
+    "counts": {
+      "decision": 24,
+      "none": 16
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_042.jsonl": {
+    "counts": {
+      "decision": 22,
+      "none": 18
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_043.jsonl": {
+    "counts": {
+      "decision": 21,
+      "none": 19
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_044.jsonl": {
+    "counts": {
+      "none": 20,
+      "decision": 20
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_038.jsonl": {
+    "counts": {
+      "none": 20,
+      "latent": 3,
+      "decision": 17
+    },
+    "latent": [
+      "5700508208773656117",
+      "4692605685451242506",
+      "4944157474974886918"
+    ],
+    "n": 40
+  },
+  "batch_045.jsonl": {
+    "counts": {
+      "decision": 16,
+      "none": 24
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_046.jsonl": {
+    "counts": {
+      "decision": 18,
+      "none": 22
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_047.jsonl": {
+    "counts": {
+      "none": 14,
+      "decision": 26
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_041.jsonl": {
+    "counts": {
+      "decision": 21,
+      "none": 18,
+      "latent": 1
+    },
+    "latent": [
+      "2862509556122786943"
+    ],
+    "n": 40
+  },
+  "batch_048.jsonl": {
+    "counts": {
+      "decision": 22,
+      "none": 18
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_001.jsonl": {
+    "counts": {
+      "none": 12,
+      "decision": 27,
+      "latent": 1
+    },
+    "latent": [
+      "-3999662562068655028"
+    ],
+    "n": 40
+  },
+  "batch_003.jsonl": {
+    "counts": {
+      "decision": 19,
+      "none": 21
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_004.jsonl": {
+    "counts": {
+      "none": 26,
+      "decision": 14
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_000.jsonl": {
+    "counts": {
+      "none": 15,
+      "decision": 25
+    },
+    "latent": [],
+    "n": 40
+  },
+  "batch_002.jsonl": {
+    "counts": {
+      "none": 19,
+      "decision": 19,
+      "latent": 2
+    },
+    "latent": [
+      "7089015503030534342",
+      "4067447584006303072"
+    ],
+    "n": 40
+  },
+  "batch_005.jsonl": {
+    "counts": {
+      "none": 25,
+      "decision": 15
+    },
+    "latent": [],
+    "n": 40
+  }
+}

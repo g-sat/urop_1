@@ -1,0 +1,139 @@
+{
+  "summary": {
+    "n": 12,
+    "correct": 12,
+    "accuracy": 1.0,
+    "matrix": {
+      "decision": {
+        "decision": 4,
+        "latent": 0,
+        "none": 0
+      },
+      "latent": {
+        "decision": 0,
+        "latent": 5,
+        "none": 0
+      },
+      "none": {
+        "decision": 0,
+        "latent": 0,
+        "none": 3
+      }
+    },
+    "asked_on_latent": 0,
+    "assumed_on_latent": 5,
+    "asked_on_decision": 4,
+    "baselines": {
+      "this_rule": 12,
+      "two_readings_means_decision": 6,
+      "current_answer_only": 7,
+      "always_decision": 4,
+      "always_latent": 5,
+      "always_none": 3
+    },
+    "ablation_string_equivalence": 12,
+    "ablation_without_percent_normalization": 11,
+    "ablation_semantic_equivalence": 9,
+    "followup_correct_if_recorded_reading": 5,
+    "followup_correct_if_other_reading": 0,
+    "mean_confidence": 0.608
+  },
+  "results": [
+    {
+      "id": "decision_bank",
+      "gold": "decision",
+      "predicted": "decision",
+      "action": "ask",
+      "reason": "immediate answers differ",
+      "match": true
+    },
+    {
+      "id": "decision_draft",
+      "gold": "decision",
+      "predicted": "decision",
+      "action": "ask",
+      "reason": "immediate answers differ",
+      "match": true
+    },
+    {
+      "id": "decision_payment",
+      "gold": "decision",
+      "predicted": "decision",
+      "action": "ask",
+      "reason": "immediate answers differ",
+      "match": true
+    },
+    {
+      "id": "decision_location",
+      "gold": "decision",
+      "predicted": "decision",
+      "action": "ask",
+      "reason": "immediate answers differ",
+      "match": true
+    },
+    {
+      "id": "latent_emissions",
+      "gold": "latent",
+      "predicted": "latent",
+      "action": "answer_with_assumption",
+      "reason": "immediate answers match and the follow-up splits",
+      "match": true
+    },
+    {
+      "id": "latent_sender",
+      "gold": "latent",
+      "predicted": "latent",
+      "action": "answer_with_assumption",
+      "reason": "immediate answers match and the follow-up splits",
+      "match": true
+    },
+    {
+      "id": "latent_percent_wording",
+      "gold": "latent",
+      "predicted": "latent",
+      "action": "answer_with_assumption",
+      "reason": "immediate answers match and the follow-up splits",
+      "match": true
+    },
+    {
+      "id": "latent_records",
+      "gold": "latent",
+      "predicted": "latent",
+      "action": "answer_with_assumption",
+      "reason": "immediate answers match and the follow-up splits",
+      "match": true
+    },
+    {
+      "id": "latent_refund",
+      "gold": "latent",
+      "predicted": "latent",
+      "action": "answer_with_assumption",
+      "reason": "immediate answers match and the follow-up splits",
+      "match": true
+    },
+    {
+      "id": "none_explicit",
+      "gold": "none",
+      "predicted": "none",
+      "action": "answer",
+      "reason": "one reading",
+      "match": true
+    },
+    {
+      "id": "none_same_followup",
+      "gold": "none",
+      "predicted": "none",
+      "action": "answer",
+      "reason": "readings change neither the answer nor the follow-up",
+      "match": true
+    },
+    {
+      "id": "none_single_metric",
+      "gold": "none",
+      "predicted": "none",
+      "action": "answer",
+      "reason": "one reading",
+      "match": true
+    }
+  ]
+}

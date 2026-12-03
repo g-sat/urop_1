@@ -1,0 +1,79 @@
+{
+  "train_positive_pairs": 1500,
+  "train_negative_pairs": 1500,
+  "sweep": [
+    {
+      "tau": 0.5,
+      "same_answer_f1": 0.6974
+    },
+    {
+      "tau": 0.6,
+      "same_answer_f1": 0.681
+    },
+    {
+      "tau": 0.7,
+      "same_answer_f1": 0.618
+    },
+    {
+      "tau": 0.72,
+      "same_answer_f1": 0.5996
+    },
+    {
+      "tau": 0.75,
+      "same_answer_f1": 0.5599
+    },
+    {
+      "tau": 0.8,
+      "same_answer_f1": 0.4742
+    },
+    {
+      "tau": 0.85,
+      "same_answer_f1": 0.3662
+    },
+    {
+      "tau": 0.9,
+      "same_answer_f1": 0.2235
+    },
+    {
+      "tau": 0.95,
+      "same_answer_f1": 0.0784
+    }
+  ],
+  "chosen_tau": 0.5,
+  "dev_cosine_ask": {
+    "accuracy": 0.7642,
+    "precision": 0.9359,
+    "recall": 0.6,
+    "f1": 0.7312,
+    "tp": 642,
+    "fp": 44,
+    "fn": 428,
+    "tn": 888
+  },
+  "dev_hybrid_ask": {
+    "accuracy": 0.7642,
+    "precision": 0.9359,
+    "recall": 0.6,
+    "f1": 0.7312,
+    "tp": 642,
+    "fp": 44,
+    "fn": 428,
+    "tn": 888
+  },
+  "dev_cosine_labels": {
+    "decision": 686,
+    "latent": 309,
+    "none": 1007
+  },
+  "dev_hybrid_labels": {
+    "decision": 686,
+    "latent": 309,
+    "none": 1007
+  },
+  "turn2": {
+    "latent_n": 21,
+    "followup_differs_from_other_reading": 21,
+    "recorded_reading_matches_its_followup": 21,
+    "mean_accuracy_if_reading_drawn_uniformly": 0.4841
+  }
+}

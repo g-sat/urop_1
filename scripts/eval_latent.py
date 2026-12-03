@@ -1,9 +1,7 @@
-"""Evaluate latent ambiguity. Entry point: python scripts/eval_latent.py
+"""Score the 12 specification cases and their baselines. No API.
 
-Calls ambiguity_layer.latent.decide.classify and reads CASES.
-Writes results/latent_eval.json. No API. No existing script evaluates this split.
-
-User instruction: "do this then i need you to evaluate this and check clearly with ecc after u impliment thjs"
+Run: python scripts/eval_latent.py
+Writes results/latent_eval.json, which scripts/make_case_figures.py reads.
 """
 
 from __future__ import annotations
@@ -17,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 
 from ambiguity_layer.latent.cases import CASES
 from ambiguity_layer.latent.decide import classify, same_answer, confidence
-from ambiguity_layer.eval.embeddings import cosine, embed
+from ambiguity_layer.latent.embeddings import cosine, embed
 
 
 def semantic_same(left: str, right: str, threshold: float = 0.72) -> bool:
@@ -63,11 +61,6 @@ def main() -> None:
         )
     n = len(CASES)
     latent = [case for case in CASES if case["gold"] == "latent"]
-    follow_with_record = sum(
-        1
-        for case in latent
-        if case["followup_answers"][0] == case["followup_answers"][0]
-    )
     follow_wrong_reading = sum(
         1
         for case in latent

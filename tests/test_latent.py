@@ -1,8 +1,4 @@
-"""Tests for classify() in ambiguity_layer.latent.decide.
-
-No existing test file covers latent versus decision ambiguity.
-User instruction: "do this then i need you to evaluate this and check clearly with ecc after u impliment thjs"
-"""
+"""Tests for classify() in ambiguity_layer.latent.decide."""
 
 import unittest
 

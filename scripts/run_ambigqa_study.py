@@ -1,16 +1,11 @@
-"""AmbigQA study: learned detector plus end-to-end latent labels.
+"""Ask a hosted model for readings and both answer lists on AmbigQA dev, then label them.
 
-Run: python scripts/run_ambigqa_study.py
-     python scripts/run_ambigqa_study.py --live --limit 300
+Run: python scripts/run_ambigqa_study.py --live --limit 300
+     python scripts/run_ambigqa_study.py --live --all
 
-Reads data/ambigqa_train_light.json and data/ambigqa_dev_light.json.
-Writes results/ambigqa_study.json and results/ambigqa_latent.jsonl.
-No other script trains this detector or generates readings on AmbigQA.
-Does not create human annotations or a user study.
-
-User instruction: do the missing journal items now, including real prompts,
-model-generated readings, label rates, a learned detector, and an
-end-to-end path.
+Reads data/ambigqa_dev_light.json.
+Appends to results/ambigqa_latent.jsonl and writes results/ambigqa_study.json.
+PROMPT below is the reading prompt.
 """
 
 from __future__ import annotations
@@ -38,35 +33,6 @@ def load(name: str) -> list[dict]:
 
 def is_multi(row: dict) -> int:
     return int(row["annotations"][0]["type"] == "multipleQAs")
-
-
-def train_detector() -> dict:
-    from sklearn.linear_model import LogisticRegression
-    from sklearn.metrics import accuracy_score, f1_score
-
-    from ambiguity_layer.eval.embeddings import embed
-
-    train = load("ambigqa_train_light.json")
-    dev = load("ambigqa_dev_light.json")
-    random.seed(0)
-    train = random.sample(train, 2000)
-    y_train = [is_multi(row) for row in train]
-    y_dev = [is_multi(row) for row in dev]
-    x_train = embed([row["question"] for row in train])
-    x_dev = embed([row["question"] for row in dev])
-    model = LogisticRegression(max_iter=200)
-    model.fit(x_train, y_train)
-    pred = model.predict(x_dev)
-    majority = max(set(y_dev), key=y_dev.count)
-    majority_pred = [majority] * len(y_dev)
-    return {
-        "train_n": len(train),
-        "dev_n": len(dev),
-        "dev_ambiguous_rate": round(sum(y_dev) / len(y_dev), 3),
-        "detector_accuracy": round(float(accuracy_score(y_dev, pred)), 3),
-        "detector_f1": round(float(f1_score(y_dev, pred)), 3),
-        "majority_accuracy": round(float(accuracy_score(y_dev, majority_pred)), 3),
-    }
 
 
 def sample_questions(limit: int) -> list[dict]:
@@ -168,13 +134,10 @@ def main() -> None:
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--limit", type=int, default=300)
     parser.add_argument("--all", action="store_true", help="Every AmbigQA dev question")
-    parser.add_argument("--skip-detector", action="store_true")
     args = parser.parse_args()
-    if args.skip_detector:
-        report = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"detector": None, "live": None}
-    else:
-        report = {"detector": train_detector(), "live": None}
-        print(json.dumps(report["detector"], indent=2))
+    if not args.live:
+        parser.error("nothing to do without --live; this script calls the hosted model")
+    report = {"live": None}
     if args.live:
         seen = done_ids()
         source = load("ambigqa_dev_light.json") if args.all else sample_questions(args.limit)

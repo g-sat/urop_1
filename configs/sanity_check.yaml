@@ -1,0 +1,9 @@
+n: 50
+seeds: [0, 1, 2]
+warmup_prompts: 10
+poll_ms: 10
+engine: vllm
+model: qwen2.5-7b
+results_dir: results/jpri
+idle_baseline_s: 5.0
+lock_clocks: true

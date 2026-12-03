@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "error": null,
+  "gpu_name": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "driver": "616.64",
+  "vram_gb": 6.0,
+  "device_count": 1,
+  "energy_counter_supported": true,
+  "idle_power_w": 6.7861,
+  "update_interval_s": null,
+  "clocks": {
+    "sm_mhz": 210,
+    "memory_mhz": 810,
+    "graphics_mhz": 210,
+    "temperature_c": 56
+  },
+  "clock_lock": {
+    "attempted": true,
+    "succeeded": false,
+    "returncode": 4,
+    "output": "The current user does not have permission to change clocks for GPU 00000000:01:00.0.\nTerminating early due to previous errors."
+  },
+  "update_interval_note": "null means power did not change during the idle window; the NVML refresh interval is unknown until a load makes power move"
+}

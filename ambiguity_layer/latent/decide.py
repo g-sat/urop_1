@@ -1,11 +1,4 @@
-"""Latent versus decision ambiguity.
-
-Called by tests/test_latent.py and scripts/eval_latent.py.
-No existing file separates an answer that changes now from an answer that
-is the same now but splits on a follow-up. The cycled benchmark types are not used.
-
-User instruction: "do this then i need you to evaluate this and check clearly with ecc after u impliment thjs"
-"""
+"""Label a reading list decision, latent, or none from its answer lists."""
 
 from __future__ import annotations
 
@@ -81,7 +74,7 @@ def classify(
 
 def confidence(immediate_answers: list[str], followup_answers: list[str], label: str) -> float:
     """Margin of the label. 1 is a clean split or a clean match. Not a probability."""
-    from ambiguity_layer.eval.embeddings import cosine, embed
+    from ambiguity_layer.latent.embeddings import cosine, embed
 
     def mean_sim(values: list[str]) -> float:
         if len(values) < 2:

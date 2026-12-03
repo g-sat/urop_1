@@ -1,0 +1,10 @@
+name: vllm
+host: 127.0.0.1
+port: 8000
+enable_prefix_caching: true
+enable_prompt_tokens_details: true
+extra_args:
+  - --enable-prefix-caching
+  - --enable-prompt-tokens-details
+metrics_path: /metrics
+openai_path: /v1

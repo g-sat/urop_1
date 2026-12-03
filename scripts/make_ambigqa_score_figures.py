@@ -3,7 +3,7 @@
 Called by: python scripts/make_ambigqa_score_figures.py
 No other script reads results/ambigqa_cursor/scores.json.
 Reads counts.decision, counts.none, and counts.latent for each batch.
-Writes PNG files into results/figures and paper/figures.
+Writes PNG files into paper/figures.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
 SCORES = ROOT / "results" / "ambigqa_cursor" / "scores.json"
-OUTS = [ROOT / "results" / "figures", ROOT / "paper" / "figures"]
+OUTS = [ROOT / "paper" / "figures"]
 
 COLORS = {
     "decision": "#C05621",
@@ -54,17 +54,18 @@ def style(ax: plt.Axes) -> None:
     ax.spines["right"].set_visible(False)
 
 
-def totals_chart(rows: list[tuple[int, int, int, int]]) -> None:
-    decision = sum(row[1] for row in rows)
-    none = sum(row[2] for row in rows)
-    latent = sum(row[3] for row in rows)
+def totals_chart(matrix: list[list[int]]) -> None:
+    """Totals after the second pass: column sums of the confusion matrix (Decision, Latent, None)."""
+    decision = sum(row[0] for row in matrix)
+    latent = sum(row[1] for row in matrix)
+    none = sum(row[2] for row in matrix)
     labels = ["Decision", "None", "Latent"]
     values = [decision, none, latent]
     colors = [COLORS["decision"], COLORS["none"], COLORS["latent"]]
     fig, ax = plt.subplots(figsize=(6.4, 3.8))
     bars = ax.bar(labels, values, color=colors)
     ax.set_ylabel("Questions")
-    ax.set_title("AmbigQA dev labels (2,002 questions)")
+    ax.set_title(f"AmbigQA dev labels after the second pass ({sum(values):,} questions)")
     ax.set_ylim(0, max(values) * 1.12)
     for bar, value in zip(bars, values):
         ax.text(
@@ -314,6 +315,13 @@ def policy_comparison() -> None:
     names = [name for name, _pred in systems]
     accuracy = [table[name.replace("\n", " ")]["accuracy"] for name in names]
     f1 = [table[name.replace("\n", " ")]["f1"] for name in names]
+    # The MiniLM row is scored by scripts/score_ambigqa_baselines.py; run that first.
+    minilm = json.loads(
+        (ROOT / "results" / "ambigqa_cursor" / "baseline_metrics.json").read_text(encoding="utf-8")
+    )["minilm_cosine_0.72"]
+    names.insert(3, "MiniLM\ncosine 0.72")
+    accuracy.insert(3, minilm["accuracy"])
+    f1.insert(3, minilm["f1"])
     fig, ax = plt.subplots(figsize=(8.2, 4.6))
     xpos = list(range(len(names)))
     width = 0.38
@@ -331,10 +339,9 @@ def policy_comparison() -> None:
 
 def main() -> None:
     rows = load_rows()
-    totals_chart(rows)
     by_batch_chart(rows)
     latent_chart(rows)
-    confusion_chart()
+    totals_chart(confusion_chart())
     policy_comparison()
 
 

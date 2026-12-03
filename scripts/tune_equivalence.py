@@ -9,8 +9,6 @@ Reads data/ambigqa_train_light.json annotations[].qaPairs[].answer (alias lists)
 Reads development batch JSON ambigqa_type and results JSONL fields
 id, n, readings, immediate_answers, followup_answers, plus second-pass overrides.
 Writes results/ambigqa_cursor/equivalence_tune.json.
-
-User instruction: fix them all one by one and take the help of ECC.
 """
 
 from __future__ import annotations
