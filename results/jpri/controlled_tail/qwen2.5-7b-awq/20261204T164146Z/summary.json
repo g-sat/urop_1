@@ -1,0 +1,262 @@
+{
+  "paper_figure": false,
+  "human_validated": false,
+  "strict_clock_lock": false,
+  "clocks_locked": false,
+  "clock_lock": {
+    "attempted": true,
+    "succeeded": false,
+    "returncode": 4,
+    "output": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+  },
+  "privilege": {
+    "uid": 0,
+    "sudo_passwordless": true
+  },
+  "idle_power_before_w": 38.43758606557377,
+  "idle_power_after_w": 41.96934274193548,
+  "probe": {
+    "ok": true,
+    "error": null,
+    "gpu_name": "Tesla T4",
+    "driver": "580.178.04",
+    "vram_gb": 15.0,
+    "device_count": 2,
+    "energy_counter_supported": true,
+    "idle_power_w": 25.468,
+    "update_interval_s": 0.0,
+    "clocks": {
+      "sm_mhz": 585,
+      "memory_mhz": 5000,
+      "graphics_mhz": 585,
+      "temperature_c": 77
+    },
+    "clock_lock": {
+      "attempted": true,
+      "succeeded": false,
+      "returncode": 4,
+      "output": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+    },
+    "update_interval_note": "null means power did not change during the idle window; the NVML refresh interval is unknown until a load makes power move"
+  },
+  "skipped_lengths": [],
+  "n_kept": 6,
+  "n_dropped": 0,
+  "by_length": {
+    "128": {
+      "n": 2,
+      "mean_j": 2.026939455857506,
+      "sd_j": 0.38236694675436667,
+      "ci95_low": 1.497005904392354,
+      "ci95_high": 2.556873007322658,
+      "zeros": 0
+    },
+    "256": {
+      "n": 2,
+      "mean_j": 1.9294757848919817,
+      "sd_j": 2.728690823264713,
+      "ci95_low": -1.8522967534963017,
+      "ci95_high": 5.711248323280265,
+      "zeros": 1
+    },
+    "512": {
+      "n": 2,
+      "mean_j": 11.553365814369402,
+      "sd_j": 4.235009458274667,
+      "ci95_low": 5.683942157952441,
+      "ci95_high": 17.422789470786363,
+      "zeros": 0
+    }
+  },
+  "kept": [
+    {
+      "length_target": 128,
+      "repeat": 0,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "kept": true,
+      "reason": "",
+      "duration_s": 0.11334443000032479,
+      "joules": 6.654,
+      "joules_idle_sub": 2.2973137168091142,
+      "mean_power_w": 66.7200286621572,
+      "idle_power_w": 38.43758606557377,
+      "n_samples": 3,
+      "energy_source": "nvml_total_energy_counter",
+      "clocks_start": {
+        "sm_mhz": 825,
+        "memory_mhz": 5000,
+        "graphics_mhz": 825,
+        "temperature_c": 79
+      },
+      "clocks_end": {
+        "sm_mhz": 810,
+        "memory_mhz": 5000,
+        "graphics_mhz": 810,
+        "temperature_c": 79
+      }
+    },
+    {
+      "length_target": 256,
+      "repeat": 0,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "kept": true,
+      "reason": "",
+      "duration_s": 0.23021465399961016,
+      "joules": 6.648,
+      "joules_idle_sub": 0.0,
+      "mean_power_w": 68.04588535286264,
+      "idle_power_w": 38.43758606557377,
+      "n_samples": 5,
+      "energy_source": "nvml_total_energy_counter",
+      "clocks_start": {
+        "sm_mhz": 960,
+        "memory_mhz": 5000,
+        "graphics_mhz": 960,
+        "temperature_c": 79
+      },
+      "clocks_end": {
+        "sm_mhz": 795,
+        "memory_mhz": 5000,
+        "graphics_mhz": 795,
+        "temperature_c": 79
+      }
+    },
+    {
+      "length_target": 256,
+      "repeat": 1,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "kept": true,
+      "reason": "",
+      "duration_s": 0.2401828359998035,
+      "joules": 13.091,
+      "joules_idle_sub": 3.8589515697839634,
+      "mean_power_w": 64.98423727629307,
+      "idle_power_w": 38.43758606557377,
+      "n_samples": 8,
+      "energy_source": "nvml_total_energy_counter",
+      "clocks_start": {
+        "sm_mhz": 840,
+        "memory_mhz": 5000,
+        "graphics_mhz": 840,
+        "temperature_c": 80
+      },
+      "clocks_end": {
+        "sm_mhz": 765,
+        "memory_mhz": 5000,
+        "graphics_mhz": 765,
+        "temperature_c": 80
+      }
+    },
+    {
+      "length_target": 512,
+      "repeat": 1,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "kept": true,
+      "reason": "",
+      "duration_s": 0.46930705399972794,
+      "joules": 32.587,
+      "joules_idle_sub": 14.547969720704586,
+      "mean_power_w": 64.19172422739284,
+      "idle_power_w": 38.43758606557377,
+      "n_samples": 19,
+      "energy_source": "nvml_total_energy_counter",
+      "clocks_start": {
+        "sm_mhz": 795,
+        "memory_mhz": 5000,
+        "graphics_mhz": 945,
+        "temperature_c": 80
+      },
+      "clocks_end": {
+        "sm_mhz": 885,
+        "memory_mhz": 5000,
+        "graphics_mhz": 885,
+        "temperature_c": 81
+      }
+    },
+    {
+      "length_target": 512,
+      "repeat": 0,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "kept": true,
+      "reason": "",
+      "duration_s": 0.4625482479996208,
+      "joules": 26.338,
+      "joules_idle_sub": 8.558761908034217,
+      "mean_power_w": 64.6407673782321,
+      "idle_power_w": 38.43758606557377,
+      "n_samples": 19,
+      "energy_source": "nvml_total_energy_counter",
+      "clocks_start": {
+        "sm_mhz": 915,
+        "memory_mhz": 5000,
+        "graphics_mhz": 915,
+        "temperature_c": 81
+      },
+      "clocks_end": {
+        "sm_mhz": 870,
+        "memory_mhz": 5000,
+        "graphics_mhz": 870,
+        "temperature_c": 81
+      }
+    },
+    {
+      "length_target": 128,
+      "repeat": 1,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "kept": true,
+      "reason": "",
+      "duration_s": 0.12293786600002932,
+      "joules": 6.482,
+      "joules_idle_sub": 1.7565651949058978,
+      "mean_power_w": 67.37585444898612,
+      "idle_power_w": 38.43758606557377,
+      "n_samples": 4,
+      "energy_source": "nvml_total_energy_counter",
+      "clocks_start": {
+        "sm_mhz": 780,
+        "memory_mhz": 5000,
+        "graphics_mhz": 780,
+        "temperature_c": 81
+      },
+      "clocks_end": {
+        "sm_mhz": 765,
+        "memory_mhz": 5000,
+        "graphics_mhz": 765,
+        "temperature_c": 81
+      }
+    }
+  ],
+  "dropped": [],
+  "fit": {
+    "n": 3,
+    "gamma": 0.39046989395609266,
+    "alpha": 0.0,
+    "beta": 4.167355891127991e-05,
+    "slope_identified": true,
+    "affine_criteria": {
+      "aic": 3.314906002787083,
+      "bic": 1.5121305801233027
+    },
+    "origin": {
+      "alpha": 0.00033684519341721823,
+      "beta": 4.280313102259275e-05,
+      "criteria": {
+        "aic": 3.565915255092141,
+        "bic": 1.7631398324283607
+      }
+    },
+    "origin_error": null
+  }
+}

@@ -52,7 +52,10 @@ On one Tesla T4, Qwen2.5-7B-Instruct-AWQ, and 50 authored items, replacing the l
 A separate session, whose ledger also states the follow-up answer, keeps the wrong line and appends the correct one.
 On the 23 items where that line controls both readings, one correction leaves the previous answer on 8 of 23.
 Exact McNemar tests on twelve grid cells, with a Bonferroni threshold, leave that one cell.
-Clocks were not locked, and two spans do not identify $\alpha$ and $\beta$.
+Clocks were not locked, and the two replacement spans do not identify $\alpha$ and $\beta$.
+A separate sweep keeps all 40 front edits at measured tails of 112 to 1{,}009 tokens.
+Idle-subtracted joules per token rise from 0.014 to 0.024, and the fitted $\beta$ stays positive under a bootstrap over repeats.
+The intercept is unresolved, and that curve does not recover the two replacement costs.
 \end{abstract}
 
 \section{Introduction}
@@ -78,10 +81,12 @@ The contributions are:
 \item If a rejected reading costs $C(L)=\alpha L+\beta L^{2}$, the cutoff $\tau(L)$ falls strictly in the invalidated length $L$, and therefore falls as the uncached tail grows with the turn (Proposition~\ref{prop:monotone}).
 \item Placing the ledger on the suffix raises that cutoff relative to placing it in the prefix, so the same belief records under one placement and asks under the other (Proposition~\ref{prop:placement}, Algorithm~\ref{alg:stop}).
 \end{enumerate}
-Three measurements sit under those statements.
+Four measurements sit under those statements.
 On the 2{,}002-question AmbigQA development set, asking only when the immediate answers differ is the high-precision policy against the multiple-answer label \citep{min-etal-2020-ambigqa}.
 On one T4 with prefix caching enabled, the early ledger misses the cache on every edit and spends about ten times the re-prefill energy of the append-only ledger.
-The same pair of lengths does not identify $\alpha$ and $\beta$, and the run is a controlled placement comparison on one checkpoint.
+The same pair of lengths does not identify $\alpha$ and $\beta$.
+A later sweep over four measured tails fits a positive quadratic term and leaves these two means where they are.
+The placement run is a controlled comparison on one checkpoint.
 A second session keeps the wrong line and appends a correction.
 That is not the suffix replacement whose joules were measured, and the two are not combined into one threshold.
 
@@ -89,7 +94,7 @@ Section~\ref{sec:related} places the cutoff against prior clarification benchmar
 Section~\ref{sec:setup} fixes notation.
 Section~\ref{sec:thresholds} proves the three statements and states the decision rule.
 Section~\ref{sec:placement} specifies where the ledger is written.
-Section~\ref{sec:experiments} reports the AmbigQA policies, the T4 energy comparison, the rule applied to the measured spans, and the follow-up gap between a fresh ledger and an appended correction.
+Section~\ref{sec:experiments} reports the AmbigQA policies, the T4 energy comparison, the controlled-tail fit, the rule applied to the measured spans, and the follow-up gap between a fresh ledger and an appended correction.
 
 \section{Related Work}
 \label{sec:related}
@@ -441,8 +446,45 @@ That is the counter floor on a short prefill, and those zeros remain inside the 
 
 Two lengths do not identify the separate coefficients $\alpha$ and $\beta$ in $C(L)=\alpha L+\beta L^{2}$ \eqref{eq:cprefill}.
 Joules per token are higher on the short suffix than on the long tail, so no nonnegative pair $(\alpha,\beta)$ passes through both means.
-A sweep of tail lengths, with idle energy removed and clocks locked, is the measurement that would identify them.
-Propositions~\ref{prop:monotone} and~\ref{prop:placement} hold for every admissible pair, and do not depend on that fit.
+
+A later session on the same checkpoint sets the uncached tail directly.
+The edit changes the first tokens of the system message, and a neutral filler is grown until the tokenized prompt is within one cache block of a requested length in $\{128,256,512,1024\}$.
+An edit is kept only when its measured uncached length is within 16 tokens of that request.
+All 40 edits were kept.
+The measured lengths are 112, 240, 496, and 1{,}009 tokens, ten repeats each, one generated token at temperature 0, with idle energy removed and the repeat order shuffled.
+Clocks were not locked: \texttt{nvidia-smi} again returned permission error 4.
+Four of the ten readings at 112 tokens are $0.00$\,J, and those zeros stay in the mean.
+
+\begin{table}[t]
+\centering
+\caption{Idle-subtracted re-prefill at a controlled uncached tail.
+Each entry is the mean $\pm$ sample standard deviation of ten repeats.
+Joules per token use the measured uncached length.
+The prompts are filler after a front edit.
+They are not the ledger replacements in Table~\ref{tab:energy}.
+Clocks were not locked.}
+\label{tab:tail}
+\small
+\begin{tabular}{rrr}
+\toprule
+Uncached & Joules & J / token \\
+\midrule
+112 & $1.52\pm 1.34$ & 0.014 \\
+240 & $4.71\pm 0.49$ & 0.020 \\
+496 & $10.09\pm 1.96$ & 0.020 \\
+1{,}009 & $24.11\pm 2.93$ & 0.024 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Joules per token rise with the measured tail (Table~\ref{tab:tail}).
+A nonnegative least-squares fit of \eqref{eq:cprefill} to the four means, with a free intercept, drops the intercept.
+The retained coefficients are $\alpha=0.0169$\,J/token and $\beta=6.92\times 10^{-6}$\,J/token$^{2}$.
+Resampling the ten repeats inside each length, 10{,}000 times, puts $\alpha$ in $[0.0123, 0.0203]$ and $\beta$ in $[2.80\times 10^{-6}, 1.18\times 10^{-5}]$.
+The intercept is zero in three quarters of those resamples, so it is not reported.
+On this curve a 64-token miss costs $1.11$\,J and an 896-token miss costs $20.7$\,J.
+Table~\ref{tab:energy} records $5.05$\,J and $53.46$\,J on the authored prompts, and those means stand.
+Propositions~\ref{prop:monotone} and~\ref{prop:placement} hold for every admissible pair, including this one.
 
 \subsection{The rule on the measured spans}
 \label{sec:trace}
@@ -550,6 +592,9 @@ String equivalence misses paraphrases, so some latent items are counted as decis
 The 50 hardware items are authored.
 They are not a human-validated set, and no agreement coefficient is reported.
 The T4 session could not lock clocks, the GPU was shared, and each request generated one token, so decode joules and wasted-branch joules are zero by construction.
+The process was root, and \texttt{nvidia-smi} still returned permission error 4, so the lock is refused by the host.
+On a six-edit check the idle draw was 38.4\,W before the edits and 42.0\,W after, and inside one 0.11\,s edit the SM clock moved from 825\,MHz to 810\,MHz at 79°C.
+Table~\ref{tab:tail} uses four filler lengths, and four of ten short readings sit on the counter floor.
 Time to first token was not measured, because the requests were not streamed.
 One AWQ 7B checkpoint is one point in the model family, not a sweep across families or scales \citep{grattafiori-etal-2024-llama3,yang-etal-2024-qwen25}.
 $E_{\mathrm{exchange}}$ adds the two requests that returned token counts.
@@ -571,6 +616,10 @@ On a prefix-caching engine the price of revising a stored reading is the re-pref
 Writing the reading at the end of the prompt keeps the evidence cached.
 Writing it at the front invalidates the tail.
 On the T4 comparison, replacing the line costs $5.05$\,J in the suffix and $53.46$\,J in the prefix, at hit rates $0.922$ and $0.000$.
+A separate front-edit sweep keeps all 40 requests.
+Idle-subtracted joules per token rise from 0.014 at 112 tokens to 0.024 at 1{,}009, and the fitted $\beta$ stays positive when the ten repeats are resampled.
+The intercept is unresolved.
+The same curve prices an 896-token miss at $20.7$\,J, so the placement means above are unchanged.
 Keeping the wrong line is a separate edit.
 On 23 of 50 items, and only after the ledger is given the follow-up answer, one appended copy leaves the previous answer on 8 of 23.
 That cell is the only one of twelve exact McNemar tests under a Bonferroni bound.

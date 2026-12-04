@@ -1,0 +1,501 @@
+{
+  "paper_figure": false,
+  "human_validated": false,
+  "clocks_locked": false,
+  "clock_lock": {
+    "attempted": true,
+    "succeeded": false,
+    "returncode": 4,
+    "output": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+  },
+  "probe": {
+    "ok": true,
+    "error": null,
+    "gpu_name": "Tesla T4",
+    "driver": "580.178.04",
+    "vram_gb": 15.0,
+    "device_count": 2,
+    "energy_counter_supported": true,
+    "idle_power_w": 24.7799,
+    "update_interval_s": 0.0,
+    "clocks": {
+      "sm_mhz": 585,
+      "memory_mhz": 5000,
+      "graphics_mhz": 585,
+      "temperature_c": 73
+    },
+    "clock_lock": {
+      "attempted": true,
+      "succeeded": false,
+      "returncode": 4,
+      "output": "The current user does not have permission to change clocks for GPU 00000000:00:04.0.\nTerminating early due to previous errors."
+    },
+    "update_interval_note": "null means power did not change during the idle window; the NVML refresh interval is unknown until a load makes power move"
+  },
+  "skipped_lengths": [],
+  "n_kept": 40,
+  "n_dropped": 0,
+  "kept": [
+    {
+      "length_target": 512,
+      "repeat": 3,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 26.346,
+      "joules_idle_sub": 10.150564537738124,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 2,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 0.0,
+      "joules_idle_sub": 0.0,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 1,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 13.331,
+      "joules_idle_sub": 5.184909253783653,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 1,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 6.428,
+      "joules_idle_sub": 2.3525842107900035,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 7,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 65.732,
+      "joules_idle_sub": 25.917954749140407,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 2,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 64.593,
+      "joules_idle_sub": 24.09931096214352,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 5,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 6.477,
+      "joules_idle_sub": 2.3260065857449925,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 9,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 0.0,
+      "joules_idle_sub": 0.0,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 7,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 13.352,
+      "joules_idle_sub": 5.051751340319887,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 9,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 26.344,
+      "joules_idle_sub": 9.600246710712455,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 4,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 63.8,
+      "joules_idle_sub": 22.23331626299757,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 0,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 32.598,
+      "joules_idle_sub": 15.40439386055187,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 8,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 63.537,
+      "joules_idle_sub": 20.918188921844624,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 1,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 25.87,
+      "joules_idle_sub": 8.463928693036149,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 7,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 26.193,
+      "joules_idle_sub": 8.911182964287725,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 2,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 26.293,
+      "joules_idle_sub": 8.983878990562502,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 0,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 13.083,
+      "joules_idle_sub": 3.95777273349621,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 3,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 64.306,
+      "joules_idle_sub": 21.70211081298028,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 8,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 13.017,
+      "joules_idle_sub": 3.8954973225394784,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 5,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 69.931,
+      "joules_idle_sub": 27.38086544038965,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 9,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 70.328,
+      "joules_idle_sub": 28.37495699081977,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 4,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 13.37,
+      "joules_idle_sub": 4.743937228491397,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 6,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 26.083,
+      "joules_idle_sub": 9.216438001031776,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 9,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 12.968,
+      "joules_idle_sub": 4.451752503489926,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 3,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 13.381,
+      "joules_idle_sub": 4.865298716075156,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 2,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 13.411,
+      "joules_idle_sub": 5.032708489961536,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 0,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 0.0,
+      "joules_idle_sub": 0.0,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 5,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 12.919,
+      "joules_idle_sub": 4.558445879974972,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 3,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 6.479,
+      "joules_idle_sub": 2.1619095532000143,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 6,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 7.455,
+      "joules_idle_sub": 3.2372120114067346,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 5,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 26.89,
+      "joules_idle_sub": 10.41124677586128,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 4,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 26.339,
+      "joules_idle_sub": 9.773643025818554,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 0,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 64.695,
+      "joules_idle_sub": 25.039017872467518,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 512,
+      "repeat": 8,
+      "uncached": 496,
+      "prompt_tokens": 496,
+      "cached_tokens": 0,
+      "joules": 26.379,
+      "joules_idle_sub": 10.009815063602659,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 1,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 65.23,
+      "joules_idle_sub": 25.921536749288173,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 7,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 0.0,
+      "joules_idle_sub": 0.0,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 256,
+      "repeat": 6,
+      "uncached": 240,
+      "prompt_tokens": 240,
+      "cached_tokens": 0,
+      "joules": 13.268,
+      "joules_idle_sub": 5.3326446923602,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 4,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 6.632,
+      "joules_idle_sub": 2.4993829526300395,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 1024,
+      "repeat": 6,
+      "uncached": 1009,
+      "prompt_tokens": 1009,
+      "cached_tokens": 0,
+      "joules": 58.667,
+      "joules_idle_sub": 19.47726996432334,
+      "kept": true,
+      "reason": ""
+    },
+    {
+      "length_target": 128,
+      "repeat": 8,
+      "uncached": 112,
+      "prompt_tokens": 112,
+      "cached_tokens": 0,
+      "joules": 6.856,
+      "joules_idle_sub": 2.6564070882034967,
+      "kept": true,
+      "reason": ""
+    }
+  ],
+  "dropped": [],
+  "fit": {
+    "n": 4,
+    "gamma": 0.0,
+    "alpha": 0.01550084507642396,
+    "beta": 7.878319673060278e-06,
+    "slope_identified": true,
+    "affine_criteria": {
+      "aic": -5.144726242350734,
+      "bic": -6.372137520110952
+    },
+    "origin": {
+      "alpha": 0.015500845076423955,
+      "beta": 7.878319673060373e-06,
+      "criteria": {
+        "aic": -5.144726242350735,
+        "bic": -6.372137520110954
+      }
+    },
+    "origin_error": null
+  }
+}
