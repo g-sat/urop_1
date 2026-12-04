@@ -105,7 +105,8 @@ def test_append_prompt_places_fillers_then_k_corrections() -> None:
     assert contents[3] == "filler-user"
     true_ledger = ledger_text("England", "alpha-answer")
     assert sum(1 for text in contents if text == true_ledger) == 2
-    assert messages[-1]["content"].startswith("When was the last one?")
+    assert "When was the last one?" in messages[-1]["content"]
+    assert "ledger wins" in messages[-1]["content"]
     rebuild = build_messages(_item(), "C3_rebuild", [])
     oracle = build_messages(_item(), "C0_oracle", [])
     assert rebuild == oracle

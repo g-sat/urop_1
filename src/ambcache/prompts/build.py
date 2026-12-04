@@ -69,8 +69,8 @@ def _with_ledger(item: Item, ledger: str, middle: list[Message]) -> list[Message
         {
             "role": "system",
             "content": (
-                "You are a clerk. Answer the follow-up from the interpretation ledger "
-                "and not from a conflicting reading.\n"
+                "You are a clerk. Copy the follow-up answer from the interpretation ledger. "
+                "If your own knowledge disagrees with the ledger, the ledger wins.\n"
                 "Interpretation ledger:\n" + ledger
             ),
         },
@@ -78,7 +78,12 @@ def _with_ledger(item: Item, ledger: str, middle: list[Message]) -> list[Message
         *middle,
         {
             "role": "user",
-            "content": item.followup + "\nGive only the short answer written in the interpretation ledger.",
+            "content": (
+                "Copy the follow-up answer from the interpretation ledger verbatim. "
+                "If it conflicts with your own knowledge, the ledger wins.\n"
+                f"Follow-up: {item.followup}\n"
+                "Output only the copied answer."
+            ),
         },
     ]
 
