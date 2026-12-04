@@ -83,6 +83,25 @@ def test_affine_fit_recovers_a_line_with_an_intercept() -> None:
     assert fitted.slope_identified is True
 
 
+def test_tail_point_is_kept_only_inside_one_block() -> None:
+    from ambcache.measure.tail import accept_uncached, fit_filler
+
+    assert accept_uncached(256, 260)[0] is True
+    assert accept_uncached(256, 200)[0] is False
+
+    def tokenize(payload: list[dict[str, str]]) -> int:
+        return len(payload[0]["content"].split()) + len(payload[1]["content"].split())
+
+    filler = fit_filler(tokenize, "reading alpha one", "n", 40)
+    count = tokenize(
+        [
+            {"role": "system", "content": "Ledger n:\nreading alpha one"},
+            {"role": "user", "content": filler},
+        ]
+    )
+    assert abs(count - 40) <= 16
+
+
 def test_region_plot_writes_both_files(tmp_path: Path) -> None:
     config = tmp_path / "scenario.yaml"
     config.write_text(
