@@ -62,6 +62,33 @@ def mcnemar(left: list[int], right: list[int]) -> dict[str, float]:
     }
 
 
+def exact_mcnemar(left: list[int], right: list[int]) -> dict[str, float]:
+    """Exact two-sided McNemar test. Ties are dropped.
+
+    Discordant pairs are a fair coin under the null. With b pairs only in
+    the left list and c only in the right, the probability is twice the
+    chance of a Binomial(b + c, 1/2) count at least as extreme as the
+    larger of b and c.
+    """
+    if len(left) != len(right) or not left:
+        raise ValueError("paired outcomes must be non-empty and aligned")
+    only_left = sum(1 for a, b in zip(left, right, strict=True) if a == 1 and b == 0)
+    only_right = sum(1 for a, b in zip(left, right, strict=True) if a == 0 and b == 1)
+    discordant = only_left + only_right
+    if discordant == 0:
+        p_value = 1.0
+    else:
+        majority = max(only_left, only_right)
+        tail = sum(math.comb(discordant, k) for k in range(majority, discordant + 1)) / (2**discordant)
+        p_value = min(1.0, 2.0 * tail)
+    return {
+        "only_left": float(only_left),
+        "only_right": float(only_right),
+        "discordant": float(discordant),
+        "p_value": p_value,
+    }
+
+
 def go_decision(gap_points: float, excludes_zero: bool, minimum_points: float) -> bool:
     """True when the rebuild-minus-append gap is at least the minimum and the CI misses 0."""
     return excludes_zero and gap_points >= minimum_points

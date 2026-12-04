@@ -4,58 +4,69 @@ globs: ["**/*.py", "**/*.tex", "**/*.md", "**/*.sh", "**/*.json", "**/*.yaml"]
 alwaysApply: true
 ---
 
-# Project Core: Joules per Resolved Intent (Tier-1 Main Track Blueprint)
+ROLE
+You are a senior ML research engineer helping me turn a workshop-level paper into a main-track ACL/EMNLP/NAACL submission. Build a reproducible experiment codebase. Work PHASE BY PHASE. Implement only Phase 0 now, then stop and report. Do not start the next phase until I say so.
 
-You are acting as a Principal Research Engineer and Theoretical NLP/ML Systems Co-Author. Every piece of code, mathematical proof, experiment script, and LaTeX section you write must strictly serve **one cohesive Tier-1 thesis** targeted at ACL / EMNLP / NeurIPS / ICLR Main Track.
+PROJECT CONTEXT
+Paper: "Joules per Resolved Intent: Cache-Aware Stopping under Latent Ambiguity".
+- Latent ambiguity: a question has two valid readings that give the SAME immediate answer, but a later follow-up depends on which reading was stored.
+- Ledger: a short (~60-token) interpretation state recording the committed reading.
+- Placements: "early" = ledger in the system message (edit invalidates the prefix cache tail); "append" = ledger appended to the last user turn (suffix-only invalidation).
+- Actions: ASK, APPEND (keep context, append a correction), REBUILD (remove the wrong reading, re-prefill cleanly).
+- Existing results to improve on: one T4, Qwen2.5-7B-Instruct-AWQ, vLLM, 50 authored latent items, 3 seeds, energy 5.05 J (append) vs 53.46 J (early). The weaknesses: no quality measurement, only two span lengths, one model/GPU, tiny unvalidated item set, no real belief estimator, policy never run end to end.
+- Key open question (Phase 0): does appending a correction leave the model worse than a clean rebuild? If not, "just append" wins and the paper has no tradeoff.
 
-## 1. Core Thesis & Novelty Positioning
-* **Single Core Thesis:** Standard multi-turn clarification policies optimize abstract token counts ($\lambda \cdot \text{tokens}$), which fails under **latent ambiguity** (where Turn-1 answers are invariant across interpretations and only diverge at Turn $t+k$) and ignores **KV-cache physics**. Because prefix invalidation triggers quadratic re-prefill recomputation on trailing context, pairing an **append-only interpretation state** with a **cache-aware Expected Value of Information (EVPI) policy** measurably reduces real hardware energy (**Joules per resolved intent**) while preserving task accuracy.
-* **Exact Differentiation from 2026 Prior Work (Do NOT drift into their territory):**
-  * *RegretBench (ACL 2026):* Uses abstract token/turn costs and excludes latent ambiguity where immediate answers match across readings. **Our delta:** Deferred-divergence benchmark + hardware Joule / KV-cache cost model.
-  * *AskBench (ACL 2026 Findings) & CIGAsk:* Focus on RLVR/GRPO training rewards for asking vs. answering. **Our delta:** Inference-time optimal stopping governed by prefix-cache state; RL/SFT is demoted to a single validation ablation.
-  * *AU-Probe (WWW 2026):* Single-turn hidden-state aleatoric uncertainty detection. **Our delta:** Use entropy, logit margins, or AU-Probe strictly as swappable off-the-shelf uncertainty signals inside a multi-turn cache-aware decision loop.
-  * *Clarification Is Not Correction:* Proposes ledger/summary belief updates without analyzing prefix-cache invalidation economics. **Our delta:** Proves and measures why append-only state placement beats early-prefix invalidation in prefill Joules and TTFT.
-  * *Reset Is Not Recovery (arXiv 2609.33672):* Shows that history-preserving verbal resets recover 2/14 model-dataset pairs while fresh-context deletion and truncation recover 14/14. **Our delta:** We do not compare deletion against verbal reset. We keep the still-valid shared answer, place the interpretation state append-only near the suffix, and measure the KV-cache re-prefill Joules and TTFT that each state placement costs per resolved intent.
+ENGINEERING RULES
+- Python 3.10+, type hints, pydantic configs loaded from YAML, no hard-coded paths or model names.
+- Every run writes to results/<experiment>/<timestamp>/ with: config snapshot, git commit hash, package versions, hardware info, raw per-request logs (JSONL), and a summary JSON. Runs must be resumable (skip completed item/condition pairs).
+- Seeds everywhere. Temperature 0 unless a config says otherwise.
+- Never fabricate or hard-code results. If something cannot be measured (e.g. GPU clocks cannot be locked), record it explicitly (e.g. clocks_locked: false) and continue.
+- Use matplotlib only for plots (no seaborn). One figure per script, saved as PDF and PNG.
+- Unit tests (pytest) for data loading, prompt construction, metrics, and bootstrap code, using a mock OpenAI-compatible server so tests run without a GPU.
+- Provide a README with exact commands and a Makefile with targets per phase.
 
-## 2. Strict Scope Guardrails (Anti-Bloat Rules)
-* **INCLUDED (The 4 Core Pillars):**
-  1. **Theory:** Formal Optimal Stopping / Threshold Theorem proving constant-$\lambda$ EVPI yields a stationary ask/answer threshold, whereas prefix-dependent KV-cache invalidation cost $C_{\text{prefill}}(L_{\text{tail}})$ shifts the optimal decision threshold monotonically with uncached tail length $L_{\text{tail}}$ and turn depth.
-  2. **Diagnostic Benchmark (`DeferredDiv-Bench`):** 500–800 human-validated multi-turn items derived from AmbigQA, CondAmbigQA, and AmbigDocs where Turn-1 answers are invariant across interpretations and Turn 2–3 follow-ups force divergence.
-  3. **Method:** Three-action inference policy (`ASK`, `ANSWER_AND_RECORD`, `ANSWER`) paired with an **append-only interpretation state** placed near the active context suffix to preserve KV-cache prefix hits upon invalidation.
-  4. **Hardware Metering & Evaluation:** Controlled `pynvml` energy measurement on prefix-caching serving engines (**vLLM** / **SGLang**) decomposing total Joules into: (a) initial prefill, (b) decode, (c) wasted branch generation, and (d) re-prefill after assumption invalidation.
-* **EXCLUDED / DEMOTED (Never expand these into primary contributions):**
-  * **DROP:** Mechanistic interpretability / activation patching.
-  * **DROP:** Designing or training custom hidden-state probes from scratch.
-  * **DEMOTE:** LoRA / DPO / GRPO fine-tuning (keep strictly as one secondary validation table proving fine-tuned models also gain from cache-aware state placement).
+REPO LAYOUT
+configs/            YAML experiment configs
+data/               items (JSONL), human-validation files
+src/ambcache/
+  data/             schema, loaders, generators
+  prompts/          prompt builders for each placement/condition
+  serve/            vLLM launcher + OpenAI-compatible client wrappers
+  measure/          NVML energy, latency/TTFT, cache counters
+  experiments/      one module per experiment
+  policy/           thresholds, baselines, simulator (later phases)
+  analysis/         stats, tables, figures
+scripts/            thin CLI entry points
+tests/
 
-## 3. Systems & Hardware Metering Standards (`pynvml` + vLLM / SGLang)
-Whenever generating benchmarking, profiling, or serving scripts:
-* **Prefix Caching Must Be Explicit:** Always enable and verify prefix caching (`--enable-prefix-caching` in vLLM or RadixAttention in SGLang). Log cache hit rates (`prefix_cache_hit_rate`) alongside latency and energy.
-* **Rigorous Joule Metering (`pynvml`):**
-  * Sample GPU power draw (`nvmlDeviceGetPowerUsage` in milliwatts) at high frequency ($\le 10\text{ ms}$ polling thread) or read cumulative energy (`nvmlDeviceGetTotalEnergyConsumption` in millijoules where supported) bracketed tightly around `prefill` and `decode` phases.
-  * Include mandatory GPU warm-up passes (minimum 5–10 prompts) before logging to stabilize thermal state and boost clocks.
-  * Lock or log GPU SM/memory clock frequencies (`nvidia-smi -q -d CLOCK`) and run across $\ge 3$ random seeds, reporting `mean ± std`.
-  * Decompose every conversation's energy ledger into four explicit buckets: `E_prefill_init`, `E_decode_active`, `E_wasted_branch`, and `E_reprefill_invalidation`.
-* **Baseline Comparison Architecture:**
-  * Always benchmark **Append-Only Interpretation State** (state appended immediately before the latest user turn) against **Early-Prefix Invalidation** (updating a system/early-context ledger, forcing full tail re-prefill), **Full Rebuild-from-Scratch**, **Standard Constant-$\lambda$ EVPI**, and *RegretBench* / *Clarification Is Not Correction* ledger baselines.
-* **Model Coverage:** Structure configs to run across multiple model families and scales (e.g., `Qwen/Qwen2.5-7B-Instruct`, `Qwen/Qwen2.5-32B-Instruct`, `meta-llama/Llama-3.1-8B-Instruct`, and a reasoning model such as `deepseek-ai/DeepSeek-R1-Distill-Qwen-7B` or `Qwen/QwQ-32B`).
+ITEM SCHEMA (JSONL)
+{id, evidence_turns: [...], question, readings: {A: str, B: str}, shared_answer: str, true_reading: "A"|"B", followup: str, followup_gold: {A: str, B: str}, source: "authored"|"generated"|"ambigqa", validated: bool, annotators: [...]}
+Provide a loader for my existing 50 authored items (path set in config; if the format differs, write an adapter and tell me what you assumed).
 
-## 4. Benchmark Construction Rules (`DeferredDiv-Bench`)
-Whenever writing dataset curation, filtering, or validation scripts:
-* **Invariant Turn-1 Filter:** Programmatically and human-verify that candidate interpretations $\{I_1, I_2, \dots, I_m\}$ yield semantically equivalent answers at Turn 1 ($\text{SemSim}(A_1(I_i), A_1(I_j)) \ge \tau$ and LLM-judge equivalence = True), while diverging sharply at Turn 2 or Turn 3 once disambiguating context arrives.
-* **Annotation Export:** Output clean JSONL schemas with `item_id`, `source_dataset`, `turn_1_query`, `latent_interpretations`, `invariant_turn_1_answer`, `turn_2_followup`, `divergent_turn_2_answers`, and `annotator_agreement_kappa` (target $\kappa > 0.80$).
+PHASE 0 (IMPLEMENT NOW): CONTAMINATION GO/NO-GO EXPERIMENT
+Goal: measure downstream follow-up accuracy under different ways of handling a wrong stored reading.
 
-## 5. Mathematical & LaTeX Writing Standards
-Whenever drafting proofs, problem formulations, or paper prose:
-* **Notation Consistency:**
-  * Conversation history at turn $t$: $H_t = (x_1, y_1, \dots, x_t)$
-  * Uncached suffix / tail length invalidated upon state edit: $L_{\text{tail}}$
-  * Prefix re-prefill energy cost: $C_{\text{prefill}}(L_{\text{tail}}) = \alpha L_{\text{tail}} + \beta L_{\text{tail}}^2$ (capturing linear FFN/projection + quadratic attention prefill scaling)
-  * Action space: $\mathcal{A} = \{\texttt{ASK}, \texttt{ANSWER\_AND\_RECORD}, \texttt{ANSWER}\}$
-  * Primary evaluation metric: **JPRI** ($\text{Joules per Resolved Intent} = \frac{\sum E_{\text{conversation}}}{\mathbb{I}[\text{Intent Resolved}]}$) alongside **Task F1 / Exact Match**, **TTFT**, and **Turn Count**.
-* **Tone & Structure:** Write crisp, dense, Tier-1 ACL/NeurIPS prose. Avoid hollow superlatives. Every theoretical proposition must directly motivate an empirical plot or ablation table.
+Conditions (per item):
+ C0 ORACLE: correct reading stored from the start.
+ C1 STALE: wrong reading stored, never corrected.
+ C2 APPEND-CORRECT: wrong reading stored early, then a correction appended k times after d filler turns. Grid: k in {1,2,3}, d in {0,2,5,10}. Filler turns come from a fixed pool of neutral turns unrelated to the item (seeded).
+ C3 REBUILD: wrong reading removed, correct reading written, full re-prefill.
+ Optional C4 DELETE-MARK: wrong reading explicitly marked "invalid, ignore" in place.
 
-## 6. Coding & Execution Workflow
-* Write modular, reproducible Python (`>=3.10`) with type hints, `pydantic` or `dataclass` configs, deterministic seeding, and structured JSON/CSV result logging.
-* Provide self-contained CLI entrypoints (`argparse` or `typer`) so experiments run cleanly on both local prototype GPUs and multi-GPU A100/H100 nodes without hardcoded paths.
-* Always include a lightweight **48-hour sanity check mode** (`--sanity-check`, $N=50$ items) in experiment scripts to verify KV-cache invalidation deltas and `pynvml` telemetry before launching full sweeps.
+Procedure:
+ - Serve the model with vLLM (OpenAI-compatible, prefix caching enabled, prompt token details returned). Model name, max_model_len, dtype/quantization are config values. Support running several models sequentially from one config.
+ - For each item x condition: build the conversation, send the follow-up, generate max 32 tokens at temperature 0, log prompt/cached/completion tokens, wall latency, and the raw output.
+ - Scoring: (1) normalized exact/contains match against followup_gold[true_reading]; (2) stale-adherence flag = output matches followup_gold[wrong_reading]; (3) optional LLM-judge scorer behind a flag with a fixed rubric and cached judgments. Report all three separately.
+ - Stats: item-level paired comparisons with bootstrap 95% CIs (10k resamples over items) and McNemar test for C2 vs C3 and C1 vs C0. Report effect sizes in percentage points.
+ - Output a GO/NO-GO report (markdown + JSON): GO if for any (k, d) the paired accuracy gap C3 - C2 has a CI excluding zero and is at least 5 points; otherwise NO-GO. Include a heatmap of accuracy over (k, d) and a table of stale-adherence rates.
+
+Deliverables for Phase 0: code, config examples (one for the T4/Qwen2.5-7B-AWQ setup), tests passing against the mock server, README section with commands, and a short summary of design decisions and assumptions. Then STOP.
+
+LATER PHASES (DO NOT IMPLEMENT YET; keep the code structure ready for them)
+PHASE 1 Systems sweep: tail lengths 256 to 32k (skip lengths that do not fit memory, logging why); placements early/mid/append; prefix caching on and off; streaming TTFT; NVML total-energy counter with idle-power subtraction; interleaved randomized run order; at least 10 timed repeats after warm-up; log clock state. Fit C(L) = gamma + alpha*L + beta*L^2 with nonnegative least squares, bootstrap CIs, compare linear vs quadratic by AIC/BIC. Dollar cost from a configurable price table with cached-token discounts.
+PHASE 2 Policy: actions ASK/APPEND/REBUILD with costs = ask cost (configurable units) + fitted re-prefill + contamination loss rho(k, d) from Phase 0. Implement the threshold rule and baselines: always ask, never ask, always append, always rebuild, constant-price myopic cutoff, entropy/self-consistency q. Pluggable q estimator (oracle for simulation, sampling-based, and a hidden-state linear-probe interface). Simulated hidden-intent user (LLM) for multi-turn rollouts. Report task success, tokens, latency, joules, asks, and user burden together.
+PHASE 3 Benchmark: generator plus human-validation workflow targeting 1,000+ items, with dev/test splits, Cohen's/Krippendorff's agreement, and a datacard.
+PHASE 4 Paper artifacts: scripts that regenerate every table and figure from raw logs; LaTeX tables in ACL style.
+
+FIRST ACTION
+Before writing code, output: (1) the final file tree, (2) the config schema, (3) any ambiguities in this spec you need me to resolve. Then implement Phase 0 and stop.

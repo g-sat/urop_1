@@ -1,0 +1,11 @@
+measured_jointly: false
+suffix_replace_j: 5.05
+prefix_replace_j: 53.46
+keep_edit_j: 0.0
+keep_error_rate: 0.391304347826087
+c_ask_j: 5.05
+wrong_answer_j_max: 400
+note: >
+  suffix_replace_j and prefix_replace_j are the T4 replacement means.
+  keep_error_rate is 9/23 from the separate keep-and-correct session at k=1, d=0.
+  measured_jointly must stay false.
