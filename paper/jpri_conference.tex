@@ -1,5 +1,8 @@
 \documentclass[10pt,twocolumn]{article}
 
+\usepackage{cmap}
+\input{glyphtounicode}
+\pdfgentounicode=1
 \usepackage[T1]{fontenc}
 \usepackage[margin=0.75in,headheight=14pt]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
@@ -40,22 +43,13 @@ Department of Computer Science and Engineering, SRM University-AP}
 \maketitle
 
 \begin{abstract}
-A stored reading can be revised in two ways, and this paper measures them separately.
-Replacing the line removes the old reading.
-On a prefix cache, replacement at the front of the prompt invalidates the tail, and replacement in the last user turn invalidates a short suffix.
-Keeping the old line and appending a correction does not remove it, so a later answer can still follow the stale line.
-The joule cost of replacement and the accuracy cost of a leftover line are different actions.
-They were not measured in the same requests, so the paper does not convert one into the other, and it does not report joules per resolved intent.
-Under a constant token price the ask cutoff does not depend on prompt length.
-Under a length-dependent re-prefill cost the cutoff falls as the invalidated span grows, and a suffix replacement records at beliefs where a prefix replacement asks.
-On one Tesla T4, Qwen2.5-7B-Instruct-AWQ, and 50 authored items, replacing the line costs $5.05\pm 0.53$\,J in the suffix and $53.46\pm 0.06$\,J in the prefix.
-A separate session, whose ledger also states the follow-up answer, keeps the wrong line and appends the correct one.
-On the 23 items where that line controls both readings, one correction leaves the previous answer on 8 of 23.
-Exact McNemar tests on twelve grid cells, with a Bonferroni threshold, leave that one cell.
-Clocks were not locked, and the two replacement spans do not identify $\alpha$ and $\beta$.
-A separate sweep keeps all 40 front edits at measured tails of 112 to 1{,}009 tokens.
-Idle-subtracted joules per token rise from 0.014 to 0.024, and the fitted $\beta$ stays positive under a bootstrap over repeats.
-The intercept is unresolved, and that curve does not recover the two replacement costs.
+On a prefix cache, replacing a stored reading at the front of the prompt misses the tail, and replacing it in the last user turn misses a short suffix.
+Under a constant token price the ask cutoff is independent of that length.
+Under a re-prefill cost $C(L)=\alpha L+\beta L^{2}$ the cutoff falls as the invalidated span grows, so the same belief records after a suffix edit and asks after a prefix edit.
+On one Tesla T4 and Qwen2.5-7B-Instruct-AWQ, suffix replacement costs $5.05\pm 0.53$\,J and prefix replacement costs $53.46\pm 0.06$\,J across 50 authored items and three seeds.
+A controlled-tail sweep on the same checkpoint keeps 40 front edits.
+Idle-subtracted joules per token rise from 0.014 at 112 tokens to 0.024 at 1{,}009, and the fitted $\beta=6.92\times 10^{-6}$ stays positive under a bootstrap over repeats.
+On 23 items where a ledger line that states the follow-up answer controls both readings, one appended correction leaves the previous answer on 8 of 23, with exact McNemar $p=0.00391$.
 \end{abstract}
 
 \section{Introduction}
@@ -83,12 +77,9 @@ The contributions are:
 \end{enumerate}
 Four measurements sit under those statements.
 On the 2{,}002-question AmbigQA development set, asking only when the immediate answers differ is the high-precision policy against the multiple-answer label \citep{min-etal-2020-ambigqa}.
-On one T4 with prefix caching enabled, the early ledger misses the cache on every edit and spends about ten times the re-prefill energy of the append-only ledger.
-The same pair of lengths does not identify $\alpha$ and $\beta$.
-A later sweep over four measured tails fits a positive quadratic term and leaves these two means where they are.
-The placement run is a controlled comparison on one checkpoint.
-A second session keeps the wrong line and appends a correction.
-That is not the suffix replacement whose joules were measured, and the two are not combined into one threshold.
+On one T4, prefix replacement misses the cache on every edit and spends about ten times the re-prefill energy of suffix replacement.
+A sweep over four measured tails fits a positive quadratic coefficient on filler prompts.
+A follow-up grid keeps the wrong line and appends a correction, and one copy leaves the previous answer on 8 of 23 items.
 
 Section~\ref{sec:related} places the cutoff against prior clarification benchmarks and against prefix-cache serving.
 Section~\ref{sec:setup} fixes notation.
@@ -189,19 +180,17 @@ Joules per resolved intent divides conversation energy by a resolution count,
 \begin{equation}
 \mathrm{JPRI}
 =
-\frac{\sum E_{\mathrm{exchange}}}
-{\sum \mathbb{I}[\text{intent resolved}]}.
+\frac{\sum_{i} E_{\mathrm{exchange},i}}{N_{\mathrm{resolved}}}.
 \label{eq:jpri}
 \end{equation}
+$N_{\mathrm{resolved}}$ counts exchanges whose follow-up matched the committed reading.
 Each summand is the energy of one finished two-turn exchange,
 \begin{equation}
 E_{\mathrm{exchange}}=E_{\mathrm{prime}}+E_{\mathrm{edit}},
 \label{eq:exchange}
 \end{equation}
 and both requests in that exchange returned token counts.
-The T4 log has no label for the indicator in \eqref{eq:jpri}, so the denominator is unobserved and the paper does not report a JPRI value.
-Table~\ref{tab:energy} reports $E_{\mathrm{exchange}}$, the numerator contribution of one exchange.
-That quantity is not an exact-match score.
+The T4 log has no resolution label, so Table~\ref{tab:energy} reports exchange energy.
 
 \section{Thresholds}
 \label{sec:thresholds}
@@ -226,7 +215,7 @@ The rule asks when $q>\tau_{\lambda}$ and commits when $q\le \tau_{\lambda}$.
 
 \begin{proof}
 Asking is strictly cheaper when $\lambda n_{\mathrm{ask}} < q\,\lambda n_{\mathrm{wrong}}$.
-The token price satisfies $\lambda>0$, so dividing through by $\lambda$ produces $q>\tau_{\lambda}$ in \eqref{eq:tau-lambda}.
+The token price $\lambda$ is positive, so dividing through by $\lambda$ produces $q>\tau_{\lambda}$ in \eqref{eq:tau-lambda}.
 Neither token count depends on the tail or on the turn, so the cutoff is constant along the dialogue.
 \end{proof}
 
@@ -329,19 +318,18 @@ Section~\ref{sec:trace} then evaluates the algorithm on those measured lengths a
 \centering
 \begin{tikzpicture}[
   font=\small,
-  box/.style={draw, rounded corners=1pt, inner sep=3pt, align=left},
+  box/.style={draw, rounded corners=1pt, inner sep=3pt, minimum width=3.4cm, align=center},
   arr/.style={-{Stealth}, thick}
 ]
 \node[box] (sys) {system};
 \node[box, below=2mm of sys] (ev) {evidence};
-\node[box, below=2mm of ev] (led) {ledger $+$ follow-up};
+\node[box, below=2mm of ev] (led) {ledger and follow-up};
 \draw[arr] (sys) -- (ev);
 \draw[arr] (ev) -- (led);
-\node[right=2mm of led, text width=2.6cm] {append: the edit is in the last block};
 \end{tikzpicture}
 \caption{Append-only ledger.
 The evidence prefix stays cached.
-The reading is written in the last user turn, together with the follow-up.}
+The reading is written in the last user turn, together with the follow-up, so the edit sits in the last block.}
 \label{fig:append}
 \end{figure}
 
@@ -360,6 +348,13 @@ It is a cache probe, not a task answer.
 
 \section{Experiments}
 \label{sec:experiments}
+
+The four subsections below are four sessions.
+The AmbigQA table scores answer strings.
+The energy table meters a one-token ledger replacement.
+The threshold trace applies Algorithm~\ref{alg:stop} to those logged spans after the fact.
+The follow-up grid scores a kept line and records no joules.
+No session logs a choice among \texttt{ASK}, \texttt{ANSWER\_AND\_RECORD}, and keep-and-correct together with energy and follow-up accuracy.
 
 \subsection{Asking when the current answers differ}
 \label{sec:ambigqa}
@@ -422,8 +417,7 @@ Suffix writes the new line in the last user turn.
 Prefix writes it in the system message.
 Each entry is the mean $\pm$ sample standard deviation of three seed means, and each seed mean averages 50 items.
 The hit rate pools 150 edits.
-The last row is $E_{\mathrm{exchange}}$ from \eqref{eq:exchange}.
-This paper does not divide that energy by a resolution count.}
+The last row is exchange energy from \eqref{eq:exchange}, the prime fill plus the edit.}
 \label{tab:energy}
 \small
 \begin{tabular}{lcc}
@@ -433,7 +427,7 @@ This paper does not divide that energy by a resolution count.}
 Re-prefill (J / edit) & $5.05\pm 0.53$ & $53.46\pm 0.06$ \\
 Cache hit rate & $0.922$ & $0.000$ \\
 Edit latency (s) & $0.125\pm 0.006$ & $0.878\pm 0.014$ \\
-$E_{\mathrm{exchange}}$ (J) & $59.4\pm 0.6$ & $108.0\pm 0.2$ \\
+Exchange (J) & $59.4\pm 0.6$ & $108.0\pm 0.2$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -444,7 +438,7 @@ The prime fill is about 54\,J under both placements, so the gap in $E_{\mathrm{e
 Twenty-six of the 150 suffix replacements read $0.00$\,J with the same cache counts as the other suffix replacements.
 That is the counter floor on a short prefill, and those zeros remain inside the $5.05$\,J mean.
 
-Two lengths do not identify the separate coefficients $\alpha$ and $\beta$ in $C(L)=\alpha L+\beta L^{2}$ \eqref{eq:cprefill}.
+Two lengths do not identify the linear coefficient $\alpha$ and the quadratic coefficient $\beta$ separately in $C(L)=\alpha L+\beta L^{2}$ \eqref{eq:cprefill}.
 Joules per token are higher on the short suffix than on the long tail, so no nonnegative pair $(\alpha,\beta)$ passes through both means.
 
 A later session on the same checkpoint sets the uncached tail directly.
@@ -479,7 +473,7 @@ Uncached & Joules & J / token \\
 
 Joules per token rise with the measured tail (Table~\ref{tab:tail}).
 A nonnegative least-squares fit of \eqref{eq:cprefill} to the four means, with a free intercept, drops the intercept.
-The retained coefficients are $\alpha=0.0169$\,J/token and $\beta=6.92\times 10^{-6}$\,J/token$^{2}$.
+The retained coefficients are the linear term $\alpha=0.0169$\,J/token and the quadratic term $\beta=6.92\times 10^{-6}$\,J/token$^{2}$.
 Resampling the ten repeats inside each length, 10{,}000 times, puts $\alpha$ in $[0.0123, 0.0203]$ and $\beta$ in $[2.80\times 10^{-6}, 1.18\times 10^{-5}]$.
 The intercept is zero in three quarters of those resamples, so it is not reported.
 On this curve a 64-token miss costs $1.11$\,J and an 896-token miss costs $20.7$\,J.
@@ -550,35 +544,39 @@ The wrong line stays, and $k$ copies of the correct line follow $d$ filler turns
 The fresh line matches the committed answer on all 23 items, so the gap is $100$ minus the keep-and-correct column, in percentage points.
 The $p$-value is an exact two-sided McNemar test on the discordant items.
 Twelve cells are tested.
-A Bonferroni threshold of $0.05/12$ is $0.0042$.
+A Bonferroni threshold of $0.05/12$ is $0.00417$.
 Old answer is the share that still matches the leftover line.
 These requests were not metered.}
 \label{tab:followup}
 \footnotesize
-\begin{tabular}{ccrrrr}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ccrrrr@{}}
 \toprule
 $k$ & $d$ & Keep & Gap & Old & $p$ \\
 \midrule
-1 & 0 & 60.9 & 39.1 & 34.8 & 0.0039 \\
-2 & 0 & 73.9 & 26.1 & 26.1 & 0.031 \\
-3 & 0 & 87.0 & 13.0 & 13.0 & 0.25 \\
+1 & 0 & 60.9 & 39.1 & 34.8 & 0.00391 \\
+2 & 0 & 73.9 & 26.1 & 26.1 & 0.0313 \\
+3 & 0 & 87.0 & 13.0 & 13.0 & 0.250 \\
+\midrule
 1 & 2 & 82.6 & 17.4 & 17.4 & 0.125 \\
-2 & 2 & 91.3 & 8.7 & 8.7 & 0.50 \\
-3 & 2 & 87.0 & 13.0 & 8.7 & 0.25 \\
+2 & 2 & 91.3 & 8.7 & 8.7 & 0.500 \\
+3 & 2 & 87.0 & 13.0 & 8.7 & 0.250 \\
+\midrule
 1 & 5 & 82.6 & 17.4 & 13.0 & 0.125 \\
 2 & 5 & 82.6 & 17.4 & 13.0 & 0.125 \\
-3 & 5 & 73.9 & 26.1 & 8.7 & 0.031 \\
-1 & 10 & 78.3 & 21.7 & 17.4 & 0.062 \\
+3 & 5 & 73.9 & 26.1 & 8.7 & 0.0313 \\
+\midrule
+1 & 10 & 78.3 & 21.7 & 17.4 & 0.0625 \\
 2 & 10 & 82.6 & 17.4 & 8.7 & 0.125 \\
-3 & 10 & 87.0 & 13.0 & 4.3 & 0.25 \\
+3 & 10 & 87.0 & 13.0 & 4.3 & 0.250 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 One copy and no filler turns leaves the previous answer on 8 of 23 items.
-All 9 accuracy misses favor the fresh line, and the exact McNemar probability is $2^{-8}=0.0039$, the only cell under the Bonferroni threshold.
+All 9 accuracy misses favor the fresh line, and the exact McNemar probability is $2^{-8}=0.00391$, the only cell under the Bonferroni threshold of $0.00417$.
 The gap is not a decreasing function of $d$.
-At $k=1$ it falls from 39.1 points at $d=0$ to 17.4 at $d=2$ and is 21.7 at $d=10$.
+At $k=1$ the gap is 39.1 points at $d=0$, 17.4 at $d=2$, 17.4 at $d=5$, and 21.7 at $d=10$ (Table~\ref{tab:followup}).
 Extra copies of the same line raise accuracy at $d=0$ and mix repetition with correction.
 The fresh line is the same prompt as the correct line, so its perfect score restates the selection rule.
 No joules, latency, or tail length were recorded on these requests.
@@ -605,7 +603,8 @@ Table~\ref{tab:followup} keeps the wrong line.
 Dividing the joule gap between those placements by the accuracy gap in the table would treat two operations as one, and the paper does not do that.
 The follow-up ledger states the answer, so the scored task is largely a copy.
 The 23 rows are selected on this checkpoint's behavior, one model is reported, and $k$ copies the same line.
-Algorithm~\ref{alg:stop} was not the policy inside the server.
+Algorithm~\ref{alg:stop} was applied to logged costs after the requests finished.
+The server did not choose among \texttt{ASK}, \texttt{ANSWER\_AND\_RECORD}, and keep-and-correct, and no log contains that choice together with joules and follow-up accuracy.
 Section~\ref{sec:trace} evaluates it on the logged replacement costs, with $\rho=0$ and $c_{\mathrm{ask}}$ set equal to the measured suffix replacement.
 
 \section{Conclusion}
