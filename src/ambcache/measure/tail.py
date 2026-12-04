@@ -14,6 +14,32 @@ BLOCK = 16
 _UNIT = "north south east west "
 
 
+def length_band(values: list[float]) -> dict[str, float | int | None]:
+    """Mean, sample sd, and a normal 95% interval for one tail length.
+
+    The interval is across repeats of that length. A zero reading stays in
+    the mean. Fewer than two repeats leaves the spread empty.
+    """
+    if not values:
+        raise ValueError("length band needs at least one joule reading")
+    n = len(values)
+    mean = sum(values) / n
+    zeros = sum(1 for value in values if value == 0.0)
+    if n < 2:
+        return {"n": n, "mean_j": mean, "sd_j": None, "ci95_low": None, "ci95_high": None, "zeros": zeros}
+    variance = sum((value - mean) ** 2 for value in values) / (n - 1)
+    sd = variance**0.5
+    half = 1.96 * sd / (n**0.5)
+    return {
+        "n": n,
+        "mean_j": mean,
+        "sd_j": sd,
+        "ci95_low": mean - half,
+        "ci95_high": mean + half,
+        "zeros": zeros,
+    }
+
+
 def accept_uncached(target: int, uncached: int, block: int = BLOCK) -> tuple[bool, str]:
     """True when the measured miss is the tail that was requested."""
     if target < block:

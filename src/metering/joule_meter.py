@@ -109,6 +109,33 @@ def measured_update_interval_s(samples: Sequence[PowerSample], min_delta_w: floa
     return 0.5 * (ordered[mid - 1] + ordered[mid])
 
 
+def clock_record(clk: ClockSnapshot | None) -> dict[str, int | None] | None:
+    """JSON fields for one NVML clock sample."""
+    if clk is None:
+        return None
+    return {
+        "sm_mhz": clk.sm_mhz,
+        "memory_mhz": clk.memory_mhz,
+        "graphics_mhz": clk.graphics_mhz,
+        "temperature_c": clk.temperature_c,
+    }
+
+
+def energy_record(reading: EnergyReading) -> dict[str, Any]:
+    """Joules, duration, mean power, and the clocks at the ends of the window."""
+    return {
+        "duration_s": reading.duration_s,
+        "joules": reading.joules,
+        "joules_idle_sub": reading.joules_idle_subtracted,
+        "mean_power_w": reading.mean_power_w,
+        "idle_power_w": reading.idle_power_w,
+        "n_samples": reading.n_samples,
+        "energy_source": reading.energy_source,
+        "clocks_start": clock_record(reading.clocks_start),
+        "clocks_end": clock_record(reading.clocks_end),
+    }
+
+
 def try_lock_graphics_clock(mhz: int | None = None) -> dict[str, Any]:
     """Attempt nvidia-smi -lgc. Application clocks are deprecated on many GeForce drivers."""
     cmd = ["nvidia-smi", "-lgc", str(mhz)] if mhz is not None else ["nvidia-smi", "-lgc"]

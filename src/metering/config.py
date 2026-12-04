@@ -22,6 +22,7 @@ class SanityCheckConfig(BaseModel):
     results_dir: str = "results/jpri"
     idle_baseline_s: float = 5.0
     lock_clocks: bool = True
+    strict_clock_lock: bool = False
 
 
 class EngineConfig(BaseModel):

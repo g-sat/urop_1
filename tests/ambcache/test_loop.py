@@ -102,6 +102,48 @@ def test_tail_point_is_kept_only_inside_one_block() -> None:
     assert abs(count - 40) <= 16
 
 
+def test_unlocked_clocks_are_a_recorded_state() -> None:
+    from metering.config import load_sanity_check
+    from metering.joule_meter import EnergyReading, energy_record
+    from metering.nvml_backend import ClockSnapshot
+
+    config = load_sanity_check()
+    assert config.lock_clocks is True
+    assert config.strict_clock_lock is False
+    reading = EnergyReading(
+        phase="edit",
+        t0=0.0,
+        t1=0.2,
+        duration_s=0.2,
+        joules_counter=1.5,
+        joules_integrated=1.4,
+        joules=1.5,
+        joules_idle_subtracted=1.1,
+        energy_source="nvml_total_energy_counter",
+        under_resolved=False,
+        n_samples=4,
+        mean_power_w=7.5,
+        idle_power_w=10.0,
+        clocks_start=ClockSnapshot(900, 5000, 900, 40),
+        clocks_end=ClockSnapshot(1200, 5000, 1200, 42),
+    )
+    record = energy_record(reading)
+    assert record["duration_s"] == 0.2
+    assert record["joules"] == 1.5
+    assert record["mean_power_w"] == 7.5
+    assert record["clocks_start"]["sm_mhz"] == 900
+    assert record["clocks_end"]["memory_mhz"] == 5000
+
+
+def test_length_band_keeps_a_zero_reading() -> None:
+    from ambcache.measure.tail import length_band
+
+    band = length_band([0.0, 2.0, 2.0, 2.0])
+    assert band["n"] == 4
+    assert band["zeros"] == 1
+    assert band["ci95_low"] < band["mean_j"] < band["ci95_high"]
+
+
 def test_region_plot_writes_both_files(tmp_path: Path) -> None:
     config = tmp_path / "scenario.yaml"
     config.write_text(
