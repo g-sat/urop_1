@@ -21,7 +21,9 @@ def exact_match(output: str, gold: str) -> bool:
 
 def contains_match(output: str, gold: str) -> bool:
     needle = normalize(gold)
-    return bool(needle) and needle in normalize(output)
+    if not needle:
+        return False
+    return f" {needle} " in f" {normalize(output)} "
 
 
 def score_output(output: str, true_gold: str, wrong_gold: str) -> dict[str, bool]:

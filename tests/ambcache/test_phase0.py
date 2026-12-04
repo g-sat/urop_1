@@ -16,7 +16,7 @@ from ambcache.data.loader import adapt_authored, load_authored, load_jsonl
 from ambcache.data.schema import Item, ModelSpec, Phase0Config
 from ambcache.experiments.phase0 import run_phase0
 from ambcache.measure.score import score_output
-from ambcache.prompts.build import build_messages, condition_names
+from ambcache.prompts.build import build_messages, condition_names, ledger_text
 from ambcache.serve.launch import vllm_command
 
 
@@ -99,13 +99,20 @@ def test_append_prompt_places_fillers_then_k_corrections() -> None:
     contents = [message["content"] for message in messages]
     assert contents[0].startswith("You are a clerk.")
     assert "Scotland" in contents[0]
+    assert "beta-answer" in contents[0]
+    assert "alpha-answer" not in contents[0]
     assert contents[1] == "How often?"
     assert contents[3] == "filler-user"
-    assert sum(1 for text in contents if text.startswith("Correction:")) == 2
-    assert messages[-1]["content"] == "When was the last one?"
+    true_ledger = ledger_text("England", "alpha-answer")
+    assert sum(1 for text in contents if text == true_ledger) == 2
+    assert messages[-1]["content"].startswith("When was the last one?")
     rebuild = build_messages(_item(), "C3_rebuild", [])
+    oracle = build_messages(_item(), "C0_oracle", [])
+    assert rebuild == oracle
     assert "Scotland" not in rebuild[0]["content"]
-    assert "England" in rebuild[0]["content"]
+    assert true_ledger in rebuild[0]["content"]
+    stale = build_messages(_item(), "C1_stale", [])
+    assert ledger_text("Scotland", "beta-answer") in stale[0]["content"]
 
 
 def test_scores_separate_true_and_stale() -> None:
@@ -113,6 +120,8 @@ def test_scores_separate_true_and_stale() -> None:
     assert scored["contains_true"] is True
     assert scored["exact_true"] is False
     assert scored["stale_contains"] is False
+    assert score_output("2021", "21", "2021")["contains_true"] is False
+    assert score_output("2021", "21", "2021")["stale_contains"] is True
 
 
 def test_go_requires_five_points_and_a_ci_off_zero() -> None:

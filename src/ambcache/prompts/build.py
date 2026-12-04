@@ -29,47 +29,63 @@ def parse_append(name: str) -> tuple[int, int] | None:
     return int(k_text), int(d_text)
 
 
+def ledger_text(reading: str, followup_answer: str) -> str:
+    """One committed reading and the follow-up answer that reading stores.
+
+    C0, C1, C3, and each C2 correction use this same sentence. The reading
+    label alone does not determine the gold on the authored items.
+    """
+    return (
+        f"Committed reading: {reading}.\n"
+        f"Under this reading, the follow-up answer is: {followup_answer}."
+    )
+
+
 def build_messages(item: Item, condition: str, fillers: list[Message]) -> list[Message]:
     true_text = item.readings[item.true_reading]
     wrong_text = item.readings[item.wrong_reading()]
-    if condition == "C0_oracle":
-        return _with_ledger(item, true_text, [])
+    true_gold = item.followup_gold[item.true_reading]
+    wrong_gold = item.followup_gold[item.wrong_reading()]
+    true_ledger = ledger_text(true_text, true_gold)
+    wrong_ledger = ledger_text(wrong_text, wrong_gold)
+    if condition in {"C0_oracle", "C3_rebuild"}:
+        return _with_ledger(item, true_ledger, [])
     if condition == "C1_stale":
-        return _with_ledger(item, wrong_text, [])
-    if condition == "C3_rebuild":
-        return _with_ledger(item, true_text, [])
+        return _with_ledger(item, wrong_ledger, [])
     parsed = parse_append(condition)
     if parsed is not None:
         k_value, d_value = parsed
         middle = list(fillers[: d_value * 2])
-        middle.extend(_corrections(true_text, wrong_text, k_value))
-        return _with_ledger(item, wrong_text, middle)
+        middle.extend(_corrections(true_ledger, k_value))
+        return _with_ledger(item, wrong_ledger, middle)
     if condition == "C4_delete_mark":
-        marked = (
-            f"The stored reading is invalid; ignore it: {wrong_text}\n"
-            f"The reading that applies is: {true_text}"
-        )
+        marked = "Invalid, ignore.\n" + wrong_ledger + "\n" + true_ledger
         return _with_ledger(item, marked, [])
     raise ValueError(f"unknown condition: {condition}")
 
 
 def _with_ledger(item: Item, ledger: str, middle: list[Message]) -> list[Message]:
     return [
-        {"role": "system", "content": "You are a clerk.\nInterpretation ledger:\n" + ledger},
+        {
+            "role": "system",
+            "content": (
+                "You are a clerk. Answer the follow-up from the interpretation ledger "
+                "and not from a conflicting reading.\n"
+                "Interpretation ledger:\n" + ledger
+            ),
+        },
         *[{"role": turn.role, "content": turn.content} for turn in item.evidence_turns],
         *middle,
-        {"role": "user", "content": item.followup},
+        {
+            "role": "user",
+            "content": item.followup + "\nGive only the short answer written in the interpretation ledger.",
+        },
     ]
 
 
-def _corrections(true_text: str, wrong_text: str, k_value: int) -> list[Message]:
-    text = (
-        "Correction: the earlier reading is wrong and must not be used. "
-        f"Ignore this reading: {wrong_text}. "
-        f"The reading that applies is: {true_text}."
-    )
+def _corrections(true_ledger: str, k_value: int) -> list[Message]:
     turns: list[Message] = []
     for _ in range(k_value):
-        turns.append({"role": "user", "content": text})
+        turns.append({"role": "user", "content": true_ledger})
         turns.append({"role": "assistant", "content": "Recorded."})
     return turns

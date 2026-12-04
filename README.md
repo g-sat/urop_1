@@ -52,7 +52,9 @@ Compile `paper/latent_ambiguity.tex` with pdfLaTeX (Overleaf works). The slides 
 
 This check asks whether a clean rebuild of the stored reading beats appending a correction, before any energy sweep. Conditions are C0 (correct reading from the start), C1 (wrong reading, never corrected), C2 (wrong reading, then `d` neutral filler turns, then the correction `k` times), and C3 (a fresh prompt that contains only the correct reading). C4, which marks the wrong reading invalid in place, stays off unless `include_delete_mark` is true.
 
-The authored pool has no `true_reading` and no evidence dialogue. The loader treats the first listed reading as reading A and as the true reading, and it stores the question plus the shared immediate answer as the evidence. The go/no-go rule uses contains-match. Exact match is reported as `decision_exact`. A cell is GO only when the rebuild-minus-append gap is at least 5 points and the bootstrap 95% interval excludes zero.
+The authored pool has no `true_reading` and no evidence dialogue. The loader treats the first listed reading as reading A and as the true reading, and it stores the question plus the shared immediate answer as the evidence. The ledger states that reading and the follow-up answer it commits to. A correction appends that same ledger sentence. Contains-match is on whole tokens, so a short gold such as `2` does not match `2022`. The go/no-go rule uses contains-match. Exact match is reported as `decision_exact`. A cell is GO only when the rebuild-minus-append gap is at least 5 points and the bootstrap 95% interval excludes zero.
+
+`configs/phase0_separation_t4.yaml` runs 10 items at `k=1`, `d=0`. Use it to check that C0 lands on the true follow-up and C1 lands on the other one before the 50-item grid.
 
 Start vLLM yourself (the example config does not launch it), then:
 
